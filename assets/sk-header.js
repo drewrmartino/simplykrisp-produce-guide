@@ -13,6 +13,15 @@
   if (!window.KRISPER_NATIVE && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost') && window.self === window.top) {
     window.addEventListener('load', function () { navigator.serviceWorker.register('/sw.js').catch(function () {}); });
   }
+  // Vercel Web Analytics: page views plus UTM tags (e.g. the Instagram bio link).
+  // Skipped inside the native app and on admin pages. No cookies.
+  if (!window.KRISPER_NATIVE && !/\/admin/.test(location.pathname) && !window.va) {
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    var vs = document.createElement('script');
+    vs.defer = true;
+    vs.src = '/_vercel/insights/script.js';
+    (document.head || document.documentElement).appendChild(vs);
+  }
   if (window.self !== window.top) return;
   // Inside the installed app, the logo goes home to My Krisper and the promo bar is hidden.
   var APP = !!window.KRISPER_NATIVE || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
