@@ -10,7 +10,7 @@ import { requireUser, buildState, applyOrder } from '../_crisper/core.js';
 import { parseEmail, extractItems } from '../_crisper/parser.js';
 import { BY_NAME } from '../_crisper/shelf.js';
 import { q, logEvent } from '../_crisper/db.js';
-import { readReceiptImages, linesToText, gatewayToken, VISION_MODEL } from '../_crisper/vision.js';
+import { readReceiptImages, linesToText, lineText, gatewayToken, VISION_MODEL } from '../_crisper/vision.js';
 
 const PHOTOS_PER_DAY = 20;
 
@@ -52,9 +52,18 @@ export default handle(['POST'], async (req) => {
     if (parsed.retailer === 'Other' && read.store) parsed.retailer = read.store;
     // The model also names the produce it recognised. Trust that only for lines
     // the parser neither matched nor deliberately skipped (e.g. "Rainier cherries").
+    // Second check on what the parser matched: if the model says every line an
+    // item came from is not fresh produce (an Apple laptop, corn starch), drop it.
+    const kindOf = new Map(read.lines.map((l) => [lineText(l).replace(/\s+/g, ' ').trim(), l.kind]));
+    parsed.items = parsed.items.filter((it) => {
+      const kinds = (it.lines || []).map((t) => kindOf.get(t));
+      if (!kinds.length || !kinds.every((k) => k === 'food' || k === 'nonfood')) return true;
+      for (const t of it.lines) parsed.skipped.push({ line: t, name: it.name, reason: kindOf.get(t) === 'nonfood' ? 'not food' : 'not fresh produce' });
+      return false;
+    });
     const have = new Set(parsed.items.map((i) => i.name));
     for (const l of read.lines) {
-      if (!l.produce || have.has(l.produce)) continue;
+      if (!l.produce || (l.kind && l.kind !== 'produce') || have.has(l.produce)) continue;
       const one = extractItems(l.text);
       if (one.items.length || one.skipped.length) continue;
       parsed.items.push({ name: l.produce, count: l.qty, weight: null, lines: [l.text] });

@@ -151,8 +151,47 @@ const NOT_FRESH = [
   // ginger ale, ground ginger, pumpkin pie filling, marinated artichoke hearts, fennel sausage...
   'ale', 'ground', 'crystallized', 'candied', 'minced', 'snaps', 'shot', 'shots', 'marinated', 'quartered',
   'libby', '100% pure', 'carving', 'decorative', 'gourd', 'sausage', 'flakes', 'mccormick', 'fruit cup', 'fruit cups',
+  // Prepared foods and snacks named after produce (Nov 2026 receipt-photo review).
+  'chicken', 'beef', 'pork', 'turkey', 'ham', 'bacon', 'salmon', 'tuna', 'shrimp', 'fish', 'steak', 'wings', 'meatball',
+  'ravioli', 'tortellini', 'lasagna', 'dumpling', 'burrito', 'enchilada', 'quesadilla', 'sandwich', 'casserole',
+  'potato salad', 'pasta salad', 'macaroni', 'mashed', 'rings', 'knots', 'poppers', 'tart', 'pop tart', 'newton',
+  'vinaigrette', 'straws', 'snack', 'fruit snacks', 'gum', 'mints', 'altoids', 'jacks', 'nuts', 'kernels',
+  'mix', 'muffin mix', 'syrup', 'starch', 'cinnamon', 'maraschino',
+  'coke', 'pepsi', 'cola', 'sprite', 'fanta', 'crush', 'dr pepper', 'peppercorn', 'black pepper', 'lemon pepper', 'banana pepper',
+  'corn dog', 'corn chip', 'corn tortilla', 'corn flake', 'corn syrup', 'candy corn', 'cornflake',
 ];
-const NOT_FRESH_RE = new RegExp(`(^|[^a-z])(${NOT_FRESH.map(escapeRe).join('|')})(?![a-z])`);
+// Lines that aren't food at all, even when a brand or product shares a produce
+// name: "Apple MacBook Air", "Blackberry phone case", "Avocado mattress".
+const NOT_FOOD = [
+  'macbook', 'mac book', 'macbk', 'imac', 'mac mini', 'ipad', 'iphone', 'ipod', 'airpods', 'airpod', 'airtag', 'homepod',
+  'apple watch', 'apple tv', 'apple pencil', 'magic keyboard', 'magic mouse', 'applecare', 'apple care', 'beats',
+  'laptop', 'notebook', 'computer', 'chromebook', 'tablet', 'monitor', 'phone', 'smartphone', 'phone case', 'charger',
+  'cable', 'usb', 'usb-c', 'hdmi', 'lightning', 'adapter', 'headphones', 'earbuds', 'speaker', 'television', 'tv',
+  'dvd', 'blu-ray', 'video game', 'nintendo', 'xbox', 'playstation', 'printer', 'ink', 'toner', 'battery', 'batteries',
+  'gb', 'tb', 'ssd', 'wifi', 'bluetooth', 'gift card', 'warranty', 'protection plan',
+  'mattress', 'topper', 'pillow', 'sheets', 'towel', 'towels', 'doll', 'toy', 'toys', 'puzzle', 'lego', 'book',
+  'shirt', 'socks', 'jacket', 'shoe', 'shoes', 'polish', 'perfume', 'cologne', 'body wash', 'wash', 'deodorant',
+  'toothpaste', 'mouthwash', 'sunscreen', 'wipes', 'pledge', 'dish', 'dishwasher', 'laundry', 'spray', 'foil',
+  'trash', 'paper towel', 'toilet', 'tissue', 'diaper', 'diapers', 'dog', 'cat', 'pet', 'treats', 'kibble', 'litter',
+  'flowers', 'bouquet', 'wreath', 'garland', 'ornament',
+];
+// Whole words, plus a plain plural ("tortillas", "cookies", "rings").
+const wordsRe = (list) => new RegExp(`(^|[^a-z])(${list.map(escapeRe).join('|')})(?:e?s)?(?![a-z])`, 'g');
+const NOT_FRESH_RE = wordsRe(NOT_FRESH);
+const NOT_FOOD_RE = wordsRe(NOT_FOOD);
+
+// Does the line carry one of these words OUTSIDE the produce name it matched?
+// "butter lettuce" and "cotton candy grapes" are fine (the word is part of the
+// name), but "corn starch" is not: the phrase runs past the word "corn".
+function hitOutside(re, line, start, end) {
+  re.lastIndex = 0;
+  for (let m; (m = re.exec(line)); ) {
+    const s = m.index + m[1].length, e = m.index + m[0].length;
+    if (s < start || e > end) return true;
+    if (m[0].length === 0) re.lastIndex++;
+  }
+  return false;
+}
 // Packaged forms that only show up next to the produce name itself, tested on the whole line.
 const PACKAGED_RE = /artichoke hearts?|artichoke bottoms?|ginger (paste|beer|chews?)|pumpkin (pie|spice|butter|bread|roll)/;
 
@@ -319,7 +358,7 @@ export function extractItems(text) {
     const match = MATCHERS.find((m) => m.re.test(line));
     if (!match) {
       if (QTY_ONLY_RE.test(line) || PRICE_ONLY_RE.test(line) || JUNK_RE.test(line)) continue;
-      if (PRODUCE_HINT_RE.test(line) && /[a-z]{3,}/.test(line) && !NOT_FRESH_RE.test(line) && !/total|subtotal|tax|fee|tip|discount|savings|delivery|service/.test(line)) {
+      if (PRODUCE_HINT_RE.test(line) && /[a-z]{3,}/.test(line) && !hitOutside(NOT_FRESH_RE, line, 0, 0) && !hitOutside(NOT_FOOD_RE, line, 0, 0) && !/total|subtotal|tax|fee|tip|discount|savings|delivery|service/.test(line)) {
         unknown.push(raw);
       }
       continue;
@@ -328,9 +367,15 @@ export function extractItems(text) {
       skipped.push({ line: raw, name: match.name, reason: 'not delivered' });
       continue;
     }
-    // Test the rest of the line, minus the produce name itself, so "butter
-    // lettuce" or "cotton candy grapes" aren't mistaken for butter or candy.
-    if (NOT_FRESH_RE.test(line.replace(match.form, ' ')) || PACKAGED_RE.test(line)) {
+    // Where the produce name sits in the line, so "butter lettuce" or "cotton
+    // candy grapes" aren't mistaken for butter or candy.
+    const at = match.re.exec(line);
+    const start = at.index + at[1].length, end = start + match.form.length;
+    if (hitOutside(NOT_FOOD_RE, line, start, end)) {
+      skipped.push({ line: raw, name: match.name, reason: 'not food' });
+      continue;
+    }
+    if (hitOutside(NOT_FRESH_RE, line, start, end) || PACKAGED_RE.test(line)) {
       skipped.push({ line: raw, name: match.name, reason: 'not fresh produce' });
       continue;
     }

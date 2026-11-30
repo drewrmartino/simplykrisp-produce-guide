@@ -9,6 +9,19 @@ const gw = http.createServer((req, res) => {
   let b = ''; req.on('data', (c) => (b += c)); req.on('end', () => {
     gwSeen = { auth: req.headers.authorization, body: JSON.parse(b) };
     if (gwMode === 'down') { res.writeHead(500); return res.end('boom'); }
+    if (gwMode === 'costco') {
+      // A warehouse receipt: the parser alone would match "Apple" and "Corn".
+      const content = JSON.stringify({ store: 'Costco', lines: [
+        { text: 'Apple MacBook Air 13', qty: 1, kind: 'nonfood', produce: 'Apple' },
+        { text: 'Argo corn starch', qty: 1, kind: 'food', produce: 'Corn' },
+        { text: 'Kirkland organic bananas', qty: 1, kind: 'produce', produce: 'Banana' },
+        { text: 'Fuji apples 5 lb', qty: 1, kind: 'produce', produce: 'Apple' },
+        { text: 'Orange spice herbal blend', qty: 1, kind: 'food', produce: 'Orange' },
+        { text: 'Kale chip crunchers', qty: 1, kind: 'food', produce: 'Kale' },
+      ] });
+      res.writeHead(200, { 'content-type': 'application/json' });
+      return res.end(JSON.stringify({ choices: [{ message: { content } }] }));
+    }
     const content = JSON.stringify({ store: 'Smith\'s', lines: [
       { text: 'Broccoli crowns', qty: 2, produce: 'Broccoli' },
       { text: 'Organic bananas', qty: 1, produce: 'Banana' },
@@ -100,6 +113,46 @@ test('the 22 items added in Nov 2026 are recognised, and their packaged look-ali
   for (const line of packaged) {
     assert.deepEqual(extractItems(line).items.map((i) => i.name), [], line);
   }
+});
+
+test('warehouse receipt: an Apple laptop and corn starch are never produce', async () => {
+  gwMode = 'costco';
+  const r = await api('/api/crisper/receipt', { key, body: { images: [IMG], preview: true } });
+  gwMode = 'ok';
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  assert.deepEqual(r.data.preview.items.map((i) => i.name).sort(), ['Apple', 'Banana']);
+  assert.deepEqual(r.data.preview.items.find((i) => i.name === 'Apple').lines, ['Fuji apples 5 lb']);
+  const skipped = Object.fromEntries(r.data.preview.skipped.map((x) => [x.line, x.reason]));
+  assert.equal(skipped['Apple MacBook Air 13'], 'not food');
+  assert.equal(skipped['Argo corn starch'], 'not fresh produce');
+  assert.equal(skipped['Orange spice herbal blend'], 'not fresh produce', 'model says food, parser matched Orange');
+  assert.ok(!r.data.preview.items.some((i) => i.name === 'Kale'), 'model produce hint ignored when kind is food');
+});
+
+test('look-alikes: brands, prepared foods and packaged goods named after produce', () => {
+  const notProduce = [
+    // Electronics and other non-food sharing a produce name
+    'APPLE MACBOOK AIR 13', 'Apple MacBook Air 13 M5 16GB', 'APPLE IPAD 10TH GEN', 'Apple AirPods Pro', 'Apple Watch Series 11',
+    'Apple TV 4K', 'Apple Gift Card $50', 'Blackberry Phone Case', 'Avocado Mattress Topper', 'Cabbage Patch Doll',
+    'Kiwi Shoe Polish', 'Pineapple Express DVD', 'Lemon Dish Soap', 'Lemon Pledge Wipes', 'Cucumber Melon Body Wash',
+    // Pantry, snacks and drinks
+    'Corn Starch 16 oz', 'Argo Corn Starch', 'Corn Tortillas 30 ct', 'Corn Dogs 8 ct', 'Corn Muffin Mix', 'Corn Syrup',
+    'Popcorn Kernels', 'Banana Peppers', 'Dr Pepper 12 pk', 'Peach Rings', 'Apple Jacks', 'Cherry Coke', 'Orange Crush 12 pk',
+    'Maraschino Cherries', 'Fig Newtons', 'Mint Gum', 'Altoids Mints', 'Watermelon Gum', 'Strawberry Pop Tarts',
+    'Raspberry Vinaigrette', 'Veggie Straws Spinach', 'Grape Nuts Cereal', 'Blueberry Muffins', 'Big Apple Bagels', 'Tomato Plants',
+    // Prepared foods
+    'Orange Chicken', 'Mandarin Orange Chicken', 'Green Bean Casserole', 'Onion Rings', 'Garlic Knots', 'Potato Salad',
+    'Mashed Potatoes', 'Spinach Ravioli', 'Salmon with Lemon Dill', 'Lemon Garlic Chicken',
+  ];
+  for (const line of notProduce) assert.deepEqual(extractItems(line).items.map((i) => i.name), [], line);
+  const fresh = {
+    'Cherry Tomatoes': 'Tomato', 'KS Organic Bananas': 'Banana', 'Kirkland Signature Avocados 5 ct': 'Avocado',
+    'Organic Apples Honeycrisp 4 lb': 'Apple', 'Washington Apples': 'Apple', 'Mandarin Oranges 5 lb bag': 'Mandarin',
+    'Organic Spring Mix 5 oz': 'Bagged Salad', 'Coleslaw Mix': 'Cabbage', 'Butter Lettuce': 'Lettuce', 'Cotton Candy Grapes': 'Grape',
+    'Sweet Corn 4 ct': 'Corn', 'Corn on the cob': 'Corn', 'Triple Washed Baby Spinach': 'Spinach', 'Petite Potatoes': 'Potato',
+    'Pie Pumpkin': 'Pumpkin', 'Honey Mango': 'Mango', 'Plantains': 'Plantain',
+  };
+  for (const [line, name] of Object.entries(fresh)) assert.deepEqual(extractItems(line).items.map((i) => i.name), [name], line);
 });
 
 test.after(() => { server.close(); gw.close(); });
