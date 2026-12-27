@@ -546,6 +546,7 @@ details.sd summary::-webkit-details-marker{display:none}
 details.sd{display:block}
 .badges-d summary{cursor:pointer;font-size:13.5px;margin-top:12px}
 @media (max-width:760px){.addtop{display:none}}
+.hp{position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden}
 </style>
 <link rel="manifest" href="/manifest.webmanifest" />
 <meta name="theme-color" content="#2e431f" />
@@ -600,6 +601,7 @@ details.sd{display:block}
         <form id="fSignup" class="stack" novalidate>
           <div><label class="f" for="suEmail">Email</label><input class="inp" id="suEmail" type="email" autocomplete="email" required /></div>
           <input type="hidden" id="suName" value="" />
+          <div class="hp" aria-hidden="true"><label for="suWebsite">Leave this empty</label><input id="suWebsite" type="text" tabindex="-1" autocomplete="off" /></div>
           <label class="check"><input type="checkbox" id="suKrisp" /> <span>I have a Krisp in my fridge</span></label>
           <div id="suKrispDate" class="hide"><label class="f" for="suKrispOn">Last changed (optional)</label><input class="inp" id="suKrispOn" type="date" /></div>
           <label class="check"><input type="checkbox" id="suConsent" /> <span>Send me tips and offers <span class="muted">(optional)</span></span></label>
@@ -1081,7 +1083,7 @@ details.sd{display:block}
     return fetch(API + path, { method: opts.method || (opts.body ? 'POST' : 'GET'), headers: h, body: opts.body ? JSON.stringify(opts.body) : undefined })
       .then(function (r) {
         return r.json().catch(function () { return {}; }).then(function (j) {
-          if (!r.ok) { var e = new Error(j.error || 'Something went wrong. Try again.'); e.status = r.status; throw e; }
+          if (!r.ok) { var e = new Error(j.error || 'Something went wrong. Try again.'); e.status = r.status; e.retryAfterMs = j.retryAfterMs; throw e; }
           return j;
         });
       });
@@ -1138,6 +1140,25 @@ details.sd{display:block}
   function showErr(id, msg) { var e = el(id); e.textContent = msg || ''; e.classList.toggle('hide', !msg); }
 
   // ---------- signup ----------
+  // Bot guard: a signed form token fetched when the page opens (the server
+  // wants the form open a few seconds), plus the hidden suWebsite trap.
+  var formTok = null;
+  function loadFormToken() {
+    formTok = api('/api/crisper/signup').then(function (r) { return r.formToken; }).catch(function () { formTok = null; return ''; });
+    return formTok;
+  }
+  loadFormToken();
+  function guarded(body, retried) {
+    return (formTok || loadFormToken()).then(function (t) {
+      body.formToken = t;
+      return api('/api/crisper/signup', { body: body });
+    }).catch(function (e) {
+      if (retried) throw e;
+      if (e.status === 429 && e.retryAfterMs) return new Promise(function (ok) { setTimeout(ok, Math.min(e.retryAfterMs, 5000)); }).then(function () { return guarded(body, true); });
+      if (e.status === 400 && /out of date/.test(e.message)) { formTok = null; return new Promise(function (ok) { setTimeout(ok, 3300); }).then(function () { return guarded(body, true); }); }
+      throw e;
+    });
+  }
   el('suKrisp').addEventListener('change', function () { show('suKrispDate', this.checked); });
   el('suKrispOn').max = todayLocal();
   el('fSignup').addEventListener('submit', function (ev) {
@@ -1147,11 +1168,11 @@ details.sd{display:block}
     showErr('suErr', '');
     var b = el('suBtn'); b.disabled = true; b.textContent = 'Creating…';
     var src = new URL(location.href).searchParams.get('utm_source') || (window.self !== window.top ? 'embed' : document.referrer ? 'referral' : 'direct');
-    api('/api/crisper/signup', { body: {
+    guarded({
       email: email, firstName: el('suName').value.trim(), tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
       hasKrisp: el('suKrisp').checked, krispChangedOn: el('suKrisp').checked ? el('suKrispOn').value : '',
-      marketingConsent: el('suConsent').checked, source: src
-    } }).then(function (r) {
+      marketingConsent: el('suConsent').checked, source: src, website: el('suWebsite').value
+    }).then(function (r) {
       if (r.exists) {
         show('fSignup', false); show('suExists', true);
         if (!r.emailed) el('suExistsMsg').textContent = 'That email already has a Krisper. Use the private link from your welcome email to get back in.';
@@ -1167,7 +1188,7 @@ details.sd{display:block}
     ev.preventDefault();
     var email = el('lostEmail').value.trim();
     if (!email) return;
-    api('/api/crisper/signup', { body: { email: email, resend: true } }).then(function (r) {
+    guarded({ email: email, resend: true }).then(function (r) {
       var m = el('lostMsg'); m.classList.remove('hide');
       m.textContent = r.emailed ? 'If that email has a Krisper, a sign-in link is on its way.' : 'Link emails are not switched on in this test build yet.';
     }).catch(function (e) { var m = el('lostMsg'); m.classList.remove('hide'); m.textContent = e.message; });

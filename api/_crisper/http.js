@@ -35,7 +35,7 @@ export function handle(methods, fn) {
     } catch (e) {
       const status = e.status || 500;
       if (status >= 500) console.error(e);
-      if (!res.headersSent) res.status(status).json({ error: status >= 500 && !e.status ? 'Something went wrong. Try again in a moment.' : e.message });
+      if (!res.headersSent) res.status(status).json({ error: status >= 500 && !e.status ? 'Something went wrong. Try again in a moment.' : e.message, ...(e.retryAfterMs ? { retryAfterMs: e.retryAfterMs } : {}) });
     }
   };
 }

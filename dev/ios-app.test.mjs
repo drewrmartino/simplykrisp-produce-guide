@@ -14,6 +14,7 @@ import { pushText } from '../api/crisper/cron.js';
 import manifestHandler, { appSiteAssociation } from '../api/crisper/manifest.js';
 import shopify from '../api/crisper/shopify.js';
 import { transform } from '../app/scripts/build-www.mjs';
+import { issueToken } from '../api/_crisper/guard.js';
 
 function fakeRes() {
   const headers = {};
@@ -60,8 +61,8 @@ test('push tokens: register, move between accounts, unregister, removed with the
     return { status: res.status, data: await res.json() };
   };
   try {
-    const a = (await api('/api/crisper/signup', { body: { email: 'push.a@example.com', tz: 'America/Denver' } })).data.key;
-    const b = (await api('/api/crisper/signup', { body: { email: 'push.b@example.com', tz: 'America/Denver' } })).data.key;
+    const a = (await api('/api/crisper/signup', { body: { formToken: issueToken(Date.now() - 5000), email: 'push.a@example.com', tz: 'America/Denver' } })).data.key;
+    const b = (await api('/api/crisper/signup', { body: { formToken: issueToken(Date.now() - 5000), email: 'push.b@example.com', tz: 'America/Denver' } })).data.key;
     const tok = 'ab'.repeat(32);
     assert.equal((await api('/api/crisper/me', { key: a, body: { pushToken: 'not-hex!' } })).status, 400);
     assert.equal((await api('/api/crisper/me', { body: { pushToken: tok } })).status, 401);

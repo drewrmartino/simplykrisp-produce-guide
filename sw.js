@@ -1,6 +1,6 @@
 // Simply Krisp service worker: makes the site installable and lets the app
 // shell open without a connection. Private data (/api/*) is never cached.
-const VERSION = 'sk-2026-11-30a';
+const VERSION = 'sk-2026-12-27a';
 const SHELL = [
   '/krisper',
   '/manifest.webmanifest',

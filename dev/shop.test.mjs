@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from './server.mjs';
 import { summarizeShop, setShopReader, DOUBLE_KRISP_ID, REFILL_ID } from '../api/_crisper/shop.js';
+import { issueToken } from '../api/_crisper/guard.js';
 
 const TODAY = '2026-11-05';
 
@@ -67,7 +68,7 @@ test('dashboard shows Double Krisp + subscription from orders and turns on "I ha
     return { status: res.status, data: await res.json() };
   };
   try {
-    const su = await api('/api/crisper/signup', { method: 'POST', body: { email: 'buyer@example.com', tz: 'America/Denver' } });
+    const su = await api('/api/crisper/signup', { method: 'POST', body: { formToken: issueToken(Date.now() - 5000), email: 'buyer@example.com', tz: 'America/Denver' } });
     assert.equal(su.status, 200, JSON.stringify(su.data));
     const key = su.data.key;
     let me = (await api('/api/crisper/me', { key })).data;
@@ -84,14 +85,14 @@ test('dashboard shows Double Krisp + subscription from orders and turns on "I ha
     assert.equal(me.shop.ownsDoubleKrisp, true);
 
     // No orders: shop checked, nothing claimed.
-    const other = await api('/api/crisper/signup', { method: 'POST', body: { email: 'nobody@example.com' } });
+    const other = await api('/api/crisper/signup', { method: 'POST', body: { formToken: issueToken(Date.now() - 5000), email: 'nobody@example.com' } });
     me = (await api('/api/crisper/me', { key: other.data.key })).data;
     assert.equal(me.shop.ownsDoubleKrisp, false);
     assert.equal(me.krisp.owned, false);
 
     // Klaviyo down: falls back quietly.
     setShopReader(async () => { throw new Error('boom'); });
-    const third = await api('/api/crisper/signup', { method: 'POST', body: { email: 'third@example.com' } });
+    const third = await api('/api/crisper/signup', { method: 'POST', body: { formToken: issueToken(Date.now() - 5000), email: 'third@example.com' } });
     me = (await api('/api/crisper/me', { key: third.data.key })).data;
     assert.equal(me.shop.checked, false);
   } finally {
