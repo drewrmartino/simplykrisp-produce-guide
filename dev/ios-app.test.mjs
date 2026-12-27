@@ -181,3 +181,11 @@ test('app www build: native globals, no manifest, website links absolute, native
   assert.match(out, /<script src="native\.js"><\/script>\n<\/body>/);
   assert.ok(out.indexOf('native.js') > out.lastIndexOf('boot();'));
 });
+
+test('app www build carries the sign-up bot guard (form token, trap field)', async () => {
+  const html = await readFile(new URL('../crisper/index.html', import.meta.url), 'utf8');
+  const out = transform(html, { api: 'https://guide.simplykrisp.com', site: 'https://guide.simplykrisp.com', pushEnv: 'production' });
+  assert.match(out, /loadFormToken\(\)/);
+  assert.match(out, /id="suWebsite"/);
+  assert.throws(() => transform(html.replace(/loadFormToken\(\)/g, 'x()')), /sign-up form token code/);
+});

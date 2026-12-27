@@ -24,9 +24,9 @@ globalThis.fetch = async (url, opts = {}) => {
 const server = createServer();
 await new Promise((r) => server.listen(0, r));
 const base = `http://localhost:${server.address().port}`;
-const post = async (body, ip = '203.0.113.7') => {
+const post = async (body, ip = '203.0.113.7', extra = {}) => {
   const res = await realFetch(base + '/api/crisper/signup', {
-    method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': ip }, body: JSON.stringify(body),
+    method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': ip, ...extra }, body: JSON.stringify(body),
   });
   return { status: res.status, data: await res.json() };
 };
@@ -67,6 +67,16 @@ test('bots are blocked and get no account and no email', async () => {
 
   assert.equal(await users(), before, 'no accounts created');
   for (let i = 1; i <= 6; i++) assert.equal(emailsTo(`victim${i}@example.com`).length, 0, `no email to victim${i}`);
+});
+
+test('iPhone-app requests get no bypass: same token check, same trap', async () => {
+  const app = { origin: 'capacitor://localhost' };
+  assert.equal((await post({ email: 'appbot@example.com' }, '203.0.113.8', app)).status, 400);
+  assert.equal((await post({ email: 'appbot@example.com', resend: true }, '203.0.113.8', app)).status, 400);
+  const r = await post({ email: 'app.user@example.com', formToken: ok() }, '203.0.113.8', app);
+  assert.equal(r.status, 200);
+  assert.ok(r.data.key);
+  assert.equal(emailsTo('appbot@example.com').length, 0);
 });
 
 test('a real person can sign up (one welcome email)', async () => {
@@ -128,6 +138,6 @@ test(`one network is capped at ${SIGNUPS_PER_IP_HOUR} new accounts an hour; othe
 
 test('guard rows do not count as users or activity in the scorecard', async () => {
   const admin = await (await realFetch(`${base}/api/crisper/admin?key=dev-admin`)).json();
-  // new.person + quick + 6 house + 10 burst + elsewhere
-  assert.equal(admin.funnel.signups, 19);
+  // app.user + new.person + quick + 6 house + 10 burst + elsewhere
+  assert.equal(admin.funnel.signups, 20);
 });

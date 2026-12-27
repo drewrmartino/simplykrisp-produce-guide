@@ -22,8 +22,11 @@ export const SIGNUPS_PER_IP_HOUR = 10;
 export const LINKS_PER_IP_HOUR = 10;
 export const LINK_COOLDOWN_MIN = 10;
 
+// Token secret: derived from a server-only secret that production already has.
+// 'dev' is only reached in local tests, where neither is set.
 function secret() {
-  return crypto.createHash('sha256').update('krisper-signup-token:' + (process.env.CRISPER_ADMIN_KEY || 'dev')).digest();
+  const base = process.env.CRISPER_ADMIN_KEY || process.env.DATABASE_URL || process.env.POSTGRES_URL || 'dev';
+  return crypto.createHash('sha256').update('krisper-signup-token:' + base).digest();
 }
 
 function sign(ts) {
