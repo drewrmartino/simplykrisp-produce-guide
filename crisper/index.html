@@ -547,6 +547,10 @@ details.sd{display:block}
 .badges-d summary{cursor:pointer;font-size:13.5px;margin-top:12px}
 @media (max-width:760px){.addtop{display:none}}
 .hp{position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden}
+/* Trap checkbox: invisible and 2px in the form's corner, but still clickable by a bot's mouse. */
+#fSignup{position:relative}
+.hpc{position:absolute;top:0;right:0;width:2px;height:2px;margin:0;overflow:hidden}
+.hpc input{display:block;width:2px;height:2px;margin:0;padding:0;opacity:0;cursor:default}
 </style>
 <link rel="manifest" href="/manifest.webmanifest" />
 <meta name="theme-color" content="#2e431f" />
@@ -602,6 +606,7 @@ details.sd{display:block}
           <div><label class="f" for="suEmail">Email</label><input class="inp" id="suEmail" type="email" autocomplete="email" required /></div>
           <input type="hidden" id="suName" value="" />
           <div class="hp" aria-hidden="true"><label for="suWebsite">Leave this empty</label><input id="suWebsite" type="text" tabindex="-1" autocomplete="off" /></div>
+          <div class="hpc" aria-hidden="true"><input id="suAgree" type="checkbox" tabindex="-1" autocomplete="off" /></div>
           <label class="check"><input type="checkbox" id="suKrisp" /> <span>I have a Krisp in my fridge</span></label>
           <div id="suKrispDate" class="hide"><label class="f" for="suKrispOn">Last changed (optional)</label><input class="inp" id="suKrispOn" type="date" /></div>
           <label class="check"><input type="checkbox" id="suConsent" /> <span>Send me tips and offers <span class="muted">(optional)</span></span></label>
@@ -1141,7 +1146,7 @@ details.sd{display:block}
 
   // ---------- signup ----------
   // Bot guard: a signed form token fetched when the page opens (the server
-  // wants the form open a few seconds), plus the hidden suWebsite trap.
+  // wants the form open a few seconds), plus the hidden suWebsite and suAgree traps.
   var formTok = null;
   function loadFormToken() {
     formTok = api('/api/crisper/signup').then(function (r) { return r.formToken; }).catch(function () { formTok = null; return ''; });
@@ -1171,7 +1176,7 @@ details.sd{display:block}
     guarded({
       email: email, firstName: el('suName').value.trim(), tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
       hasKrisp: el('suKrisp').checked, krispChangedOn: el('suKrisp').checked ? el('suKrispOn').value : '',
-      marketingConsent: el('suConsent').checked, source: src, website: el('suWebsite').value
+      marketingConsent: el('suConsent').checked, source: src, website: el('suWebsite').value, agree: el('suAgree').checked
     }).then(function (r) {
       if (r.exists) {
         show('fSignup', false); show('suExists', true);

@@ -3,7 +3,8 @@
 // Since mid-December bots have been posting the sign-up form with other
 // people's addresses, so every fake sign-up sent a real welcome or sign-in
 // email (list-bombing). Three cheap checks stop that without a CAPTCHA:
-//   1. A hidden trap field people never see or fill.
+//   1. A hidden trap field and a hidden trap checkbox people never see. The
+//      December bot ticked every optional box on the form.
 //   2. A signed form token from GET /api/crisper/signup. The form must have
 //      been open at least MIN_FORM_MS, and bots that only replay the POST
 //      have no token at all.
@@ -52,7 +53,8 @@ export function checkToken(token, now = Date.now()) {
 }
 
 export function trapFilled(body) {
-  return !!String((body && body.website) || '').trim();
+  if (!body) return false;
+  return !!String(body.website || '').trim() || !!body.agree;
 }
 
 export function clientIp(req) {

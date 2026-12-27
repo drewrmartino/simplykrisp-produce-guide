@@ -187,5 +187,6 @@ test('app www build carries the sign-up bot guard (form token, trap field)', asy
   const out = transform(html, { api: 'https://guide.simplykrisp.com', site: 'https://guide.simplykrisp.com', pushEnv: 'production' });
   assert.match(out, /loadFormToken\(\)/);
   assert.match(out, /id="suWebsite"/);
+  assert.match(out, /id="suAgree"/);
   assert.throws(() => transform(html.replace(/loadFormToken\(\)/g, 'x()')), /sign-up form token code/);
 });

@@ -69,6 +69,16 @@ test('bots are blocked and get no account and no email', async () => {
   for (let i = 1; i <= 6; i++) assert.equal(emailsTo(`victim${i}@example.com`).length, 0, `no email to victim${i}`);
 });
 
+test('a ticked trap checkbox gets no account and no email, even with a valid token', async () => {
+  const before = await users();
+  // Same details as the December bot: both optional boxes ticked, plus the trap.
+  const r = await post({ email: 'ticker@example.com', tz: 'Europe/Moscow', source: 'direct', hasKrisp: true, marketingConsent: true, formToken: ok(), website: '', agree: true });
+  assert.equal(r.status, 200);
+  assert.equal(r.data.key, undefined);
+  assert.equal(await users(), before);
+  assert.equal(emailsTo('ticker@example.com').length, 0);
+});
+
 test('iPhone-app requests get no bypass: same token check, same trap', async () => {
   const app = { origin: 'capacitor://localhost' };
   assert.equal((await post({ email: 'appbot@example.com' }, '203.0.113.8', app)).status, 400);
@@ -80,7 +90,7 @@ test('iPhone-app requests get no bypass: same token check, same trap', async () 
 });
 
 test('a real person can sign up (one welcome email)', async () => {
-  const r = await post({ email: 'New.Person@Example.com', firstName: '', tz: 'America/Denver', hasKrisp: true, formToken: ok(), website: '' });
+  const r = await post({ email: 'New.Person@Example.com', firstName: '', tz: 'America/Denver', hasKrisp: true, marketingConsent: true, formToken: ok(), website: '', agree: false });
   assert.equal(r.status, 200, JSON.stringify(r.data));
   assert.ok(r.data.key && r.data.state);
   assert.deepEqual(emailsTo('new.person@example.com').map((s) => s.metric), ['Krisper Signed Up']);

@@ -4,7 +4,7 @@
 //     -> existing email: { exists: true, emailed } (link re-sent via Klaviyo)
 //   { email, resend: true } -> { ok: true } (always generic; never reveals accounts)
 //   Every POST also needs { formToken } from GET /api/crisper/signup and an
-//   empty { website } trap field; see api/_crisper/guard.js.
+//   empty { website } and false { agree } traps; see api/_crisper/guard.js.
 // GET /api/crisper/signup -> { formToken }
 
 import { handle, bad } from '../_crisper/http.js';
