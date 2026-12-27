@@ -136,6 +136,14 @@ test(`one network is capped at ${SIGNUPS_PER_IP_HOUR} new accounts an hour; othe
   assert.equal(elsewhere.status, 200);
 });
 
+test('rate limits apply to iPhone-app requests too', async () => {
+  const app = { origin: 'capacitor://localhost' };
+  // 192.0.2.55 used up its hourly sign-ups in the test above.
+  const over = await post({ email: 'app-over@example.com', formToken: ok() }, '192.0.2.55', app);
+  assert.equal(over.status, 429);
+  assert.equal(emailsTo('app-over@example.com').length, 0);
+});
+
 test('guard rows do not count as users or activity in the scorecard', async () => {
   const admin = await (await realFetch(`${base}/api/crisper/admin?key=dev-admin`)).json();
   // app.user + new.person + quick + 6 house + 10 burst + elsewhere
