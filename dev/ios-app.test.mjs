@@ -14,6 +14,7 @@ import { pushText } from '../api/crisper/cron.js';
 import manifestHandler, { appSiteAssociation } from '../api/crisper/manifest.js';
 import shopify from '../api/crisper/shopify.js';
 import { transform } from '../app/scripts/build-www.mjs';
+import { issueToken } from '../api/_crisper/guard.js';
 
 function fakeRes() {
   const headers = {};
@@ -60,8 +61,8 @@ test('push tokens: register, move between accounts, unregister, removed with the
     return { status: res.status, data: await res.json() };
   };
   try {
-    const a = (await api('/api/crisper/signup', { body: { email: 'push.a@example.com', tz: 'America/Denver' } })).data.key;
-    const b = (await api('/api/crisper/signup', { body: { email: 'push.b@example.com', tz: 'America/Denver' } })).data.key;
+    const a = (await api('/api/crisper/signup', { body: { formToken: issueToken(Date.now() - 5000), email: 'push.a@example.com', tz: 'America/Denver' } })).data.key;
+    const b = (await api('/api/crisper/signup', { body: { formToken: issueToken(Date.now() - 5000), email: 'push.b@example.com', tz: 'America/Denver' } })).data.key;
     const tok = 'ab'.repeat(32);
     assert.equal((await api('/api/crisper/me', { key: a, body: { pushToken: 'not-hex!' } })).status, 400);
     assert.equal((await api('/api/crisper/me', { body: { pushToken: tok } })).status, 401);
@@ -179,4 +180,13 @@ test('app www build: native globals, no manifest, website links absolute, native
   assert.ok(!/href="\/(seasonal|lab)"/.test(out));
   assert.match(out, /<script src="native\.js"><\/script>\n<\/body>/);
   assert.ok(out.indexOf('native.js') > out.lastIndexOf('boot();'));
+});
+
+test('app www build carries the sign-up bot guard (form token, trap field)', async () => {
+  const html = await readFile(new URL('../crisper/index.html', import.meta.url), 'utf8');
+  const out = transform(html, { api: 'https://guide.simplykrisp.com', site: 'https://guide.simplykrisp.com', pushEnv: 'production' });
+  assert.match(out, /loadFormToken\(\)/);
+  assert.match(out, /id="suWebsite"/);
+  assert.match(out, /id="suAgree"/);
+  assert.throws(() => transform(html.replace(/loadFormToken\(\)/g, 'x()')), /sign-up form token code/);
 });

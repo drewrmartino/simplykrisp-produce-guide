@@ -8,6 +8,7 @@ import { storageGuide } from '../api/_crisper/storage.js';
 import { extractItems } from '../api/_crisper/parser.js';
 import manifestHandler, { BASE } from '../api/crisper/manifest.js';
 import { CATALOG } from '../api/_crisper/catalog.js';
+import { issueToken } from '../api/_crisper/guard.js';
 
 test('per-item waste rates: USDA where listed, EPA fallback otherwise', () => {
   assert.equal(wasteFor('Lettuce').rate, 0.24);
@@ -81,7 +82,7 @@ test('photo receipt saves with the photo channel, items carry storage + waste, g
   const orig = console.log;
   console.log = (...a) => { logs.push(a.join(' ')); };
   try {
-    const s = await api('/api/crisper/signup', { method: 'POST', body: { email: 'photo.test@example.com', firstName: 'Pat', tz: 'America/Denver' } });
+    const s = await api('/api/crisper/signup', { method: 'POST', body: { formToken: issueToken(Date.now() - 5000), email: 'photo.test@example.com', firstName: 'Pat', tz: 'America/Denver' } });
     const key = s.data.key;
     const r = await api('/api/crisper/receipt', { method: 'POST', key, body: { text: 'BNNA ORG 2.31 LB\nROM HRTS 3PK 3.47\nAPPL HNY CRSP 4CT', channel: 'photo' } });
     assert.equal(r.status, 200, JSON.stringify(r.data));

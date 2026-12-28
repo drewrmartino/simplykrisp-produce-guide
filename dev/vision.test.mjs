@@ -3,6 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
+import { issueToken } from '../api/_crisper/guard.js';
 
 let gwMode = 'ok', gwSeen = null;
 const gw = http.createServer((req, res) => {
@@ -52,7 +53,7 @@ const hasCherry = CATALOG.some((c) => c.name === 'Cherry');
 let key;
 
 test('photo is read by the AI reader and filtered by the parser', async () => {
-  const s = await api('/api/crisper/signup', { body: { email: 'photo.test@gmail.com', tz: 'America/Denver' } });
+  const s = await api('/api/crisper/signup', { body: { formToken: issueToken(Date.now() - 5000), email: 'photo.test@gmail.com', tz: 'America/Denver' } });
   key = s.data.key;
   const r = await api('/api/crisper/receipt', { key, body: { images: [IMG], preview: true } });
   assert.equal(r.status, 200, JSON.stringify(r.data));
@@ -158,7 +159,7 @@ test('look-alikes: brands, prepared foods and packaged goods named after produce
 test.after(() => { server.close(); gw.close(); });
 
 test('feedback is saved and shown on the admin page', async () => {
-  const s = await api('/api/crisper/signup', { body: { email: 'fb.test@gmail.com', tz: 'America/Denver' } });
+  const s = await api('/api/crisper/signup', { body: { formToken: issueToken(Date.now() - 5000), email: 'fb.test@gmail.com', tz: 'America/Denver' } });
   const k = s.data.key;
   const empty = await api('/api/crisper/me', { key: k, body: { feedback: { text: ' ' } } });
   assert.equal(empty.status, 400);

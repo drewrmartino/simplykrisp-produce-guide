@@ -9,6 +9,7 @@ import { buildImpact, parseWeightLb, itemImpact, rescueStats } from '../api/_cri
 import { pilotFor, periodFor } from '../api/_crisper/pilot.js';
 import { tempView, rescueOptions } from '../api/_crisper/rescue.js';
 import { BY_NAME } from '../api/_crisper/shelf.js';
+import { issueToken } from '../api/_crisper/guard.js';
 
 const server = createServer();
 await new Promise((r) => server.listen(0, r));
@@ -26,7 +27,7 @@ const postmark = (slug, email) => ({
 let key, slug;
 
 test('signup creates an account with a forwarding address', async () => {
-  const r = await api('/api/crisper/signup', { method: 'POST', body: { email: 'Drew.Test@Gmail.com', firstName: 'Drew', tz: 'America/Denver', hasKrisp: true, krispChangedOn: new Date(Date.now() - 27 * 864e5).toISOString().slice(0, 10) } });
+  const r = await api('/api/crisper/signup', { method: 'POST', body: { formToken: issueToken(Date.now() - 5000), email: 'Drew.Test@Gmail.com', firstName: 'Drew', tz: 'America/Denver', hasKrisp: true, krispChangedOn: new Date(Date.now() - 27 * 864e5).toISOString().slice(0, 10) } });
   assert.equal(r.status, 200, JSON.stringify(r.data));
   key = r.data.key;
   assert.ok(key && key.length >= 20);
@@ -34,7 +35,7 @@ test('signup creates an account with a forwarding address', async () => {
   assert.match(addr, /^devhash\+[a-z0-9]{10}@inbound\.postmarkapp\.com$/);
   slug = addr.match(/\+(.+)@/)[1];
   assert.equal(r.data.state.krisp.owned, true);
-  const again = await api('/api/crisper/signup', { method: 'POST', body: { email: 'drew.test@gmail.com' } });
+  const again = await api('/api/crisper/signup', { method: 'POST', body: { formToken: issueToken(Date.now() - 5000), email: 'drew.test@gmail.com' } });
   assert.equal(again.data.exists, true);
   assert.equal(again.data.key, undefined, 'never hand out a key for an existing email');
 });

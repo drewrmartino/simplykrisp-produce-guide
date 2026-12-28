@@ -40,6 +40,9 @@ export function transform(html, { api = API, site = SITE, pushEnv = PUSH_ENV } =
   const must = (re, label) => { if (!re.test(html)) throw new Error(`build-www: expected ${label} in crisper/index.html`); };
   must(/<meta name="viewport"[^>]*>/, 'viewport meta');
   must(/<\/head>/, '</head>');
+  // The sign-up API refuses POSTs without a form token (api/_crisper/guard.js),
+  // so an app build without the token code could not sign anyone up.
+  must(/loadFormToken\(\)/, 'sign-up form token code');
   must(/\n\s*boot\(\);\n\}\)\(\);\n<\/script>/, 'boot() call at the end of the main script');
 
   let s = html;
