@@ -21,6 +21,7 @@ export const MIN_FORM_MS = 3000;
 export const TOKEN_MAX_AGE_MS = 24 * 3600e3;
 export const SIGNUPS_PER_IP_HOUR = 10;
 export const LINKS_PER_IP_HOUR = 10;
+export const SURVEYS_PER_IP_HOUR = 10;
 export const LINK_COOLDOWN_MIN = 10;
 
 // Token secret: derived from a server-only secret that production already has.
@@ -81,6 +82,16 @@ export async function signupsFromIp(ipHash) {
 
 export async function noteSignup(ipHash) {
   await logEvent(null, 'guard_signup', { ip: ipHash });
+}
+
+// Claim checks: a survey submit or a re-check. Capped so the form can't be used
+// to test long lists of emails and phone numbers.
+export async function surveysFromIp(ipHash) {
+  return countRecent('guard_survey', 'ip', ipHash, 60);
+}
+
+export async function noteSurvey(ipHash) {
+  await logEvent(null, 'guard_survey', { ip: ipHash });
 }
 
 export async function noteBlocked(reason, ipHash, email) {

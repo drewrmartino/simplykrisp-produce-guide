@@ -11,7 +11,7 @@ import { PGlite } from '@electric-sql/pglite';
 import { setQueryFn } from '../api/_crisper/db.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const db = new PGlite(process.env.CRISPER_PGLITE_DIR || undefined);
+export const db = new PGlite(process.env.CRISPER_PGLITE_DIR || undefined);
 setQueryFn(async (text, params) => (await db.query(text, params)).rows);
 process.env.CRISPER_INBOUND_ADDRESS ||= 'devhash@inbound.postmarkapp.com';
 process.env.CRISPER_PUBLIC_ORIGIN ||= `http://localhost:${process.env.PORT || 3000}`;
@@ -65,6 +65,8 @@ export function createServer() {
       let p = url.pathname;
       if (p === '/crisper' || p === '/crisper/' || p === '/krisper' || p === '/krisper/') p = '/crisper/index.html';
       if (p === '/crisper/admin' || p === '/krisper/admin') p = '/crisper/admin.html';
+      if (p === '/feedback') { res.statusCode = 307; res.setHeader('Location', '/krisper/survey' + url.search); return res.end(); }
+      if (p === '/krisper/survey') p = '/crisper/survey.html';
       if (p === '/') p = '/index.html';
       const file = path.join(root, p);
       if (!file.startsWith(root)) throw new Error('bad path');

@@ -1,4 +1,11 @@
 {
+  "redirects": [
+    {
+      "source": "/feedback",
+      "destination": "/krisper/survey",
+      "permanent": false
+    }
+  ],
   "rewrites": [
     {
       "source": "/.well-known/apple-app-site-association",
@@ -11,6 +18,10 @@
     {
       "source": "/krisper/admin",
       "destination": "/crisper/admin.html"
+    },
+    {
+      "source": "/krisper/survey",
+      "destination": "/crisper/survey.html"
     },
     {
       "source": "/crisper",

@@ -130,11 +130,43 @@ pre{background:var(--card);border:1px solid var(--border);border-radius:10px;pad
         html += '<h2>Item sources</h2>' + table(j.sources);
         html += '<h2>Testers</h2><p class="note">Pilot cohort: <b>baseline</b> = logging only for 14 days, then everything; <b>full</b> = everything; <b>holdout</b> = logging only. Changing it restarts the cohort date.</p>' + usersTable(j.users);
         if (j.reminderPreview) html += '<h2>Reminder dry-run</h2><pre>' + esc(JSON.stringify(j.reminderPreview, null, 2)) + '</pre>';
+        html += '<div id="survey"></div>';
         document.getElementById('out').innerHTML = html;
         S.key = key;
+        loadSurvey();
       })
       .catch(function (e) { document.getElementById('err').textContent = e.message; });
   }
+  // ---------- Momentum survey ----------
+  function surveyUrl(extra) { return '/api/crisper/admin?key=' + encodeURIComponent(S.key) + '&view=survey' + (extra || ''); }
+  function loadSurvey() {
+    return fetch(surveyUrl()).then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || 'Failed'); return j; }); }).then(function (j) {
+      var c = j.counts, phase = { open: 'Open', not_yet: 'Not open', ended: 'Ended' }[j.phase];
+      var rows = j.responses.map(function (r) { var o = Object.assign({}, r); ['submitted_at', 'chosen_at', 'claimed_at'].forEach(function (k) { o[k] = d(o[k]); }); return o; });
+      document.getElementById('survey').innerHTML = '<h2>Momentum survey</h2><p class="note">' + phase + '. Unmatched = no kit claim found for that email or phone. Unchecked = Klaviyo couldn\u2019t answer; the person can check again from the same page. Duplicate = that kit already has a response. Count only matched responses when you want one per kit.</p>' +
+        '<div class="kpis">' + kpi(c.total, 'Responses') + kpi(c.matched, 'Matched to a kit') + kpi(c.unmatched, 'Unmatched') + kpi(c.unchecked, 'Unchecked') + kpi(c.duplicate, 'Duplicate') +
+        kpi(c.swap, 'Chose free swap') + kpi(c.box, 'Chose free box') + kpi(c.notChosen, 'Not chosen yet') + '</div>' +
+        '<h2>Sachets to mail (' + j.toMail.length + ')</h2><p class="note">Look the order up in Shopify for the address. \u201corder:\u201d is the Shopify order ID, the number at the end of its admin link. \u201cevent:\u201d means Klaviyo gave no order ID: find the person in Klaviyo by the contact on their response and use the claim date.</p>' + table(j.toMail) +
+        '<h2>Free box codes</h2><p class="note">' + j.codes.loaded + ' loaded, ' + j.codes.given + ' given out, ' + j.codes.left + ' left. Given out means shown to a person. Shopify shows which were used at checkout.</p>' +
+        '<form id="codesForm" style="margin-top:0"><label class="muted" for="codes" style="width:100%">Paste single-use codes, one per line</label><textarea id="codes" rows="4" style="width:100%;max-width:420px;padding:9px 12px;border:1px solid var(--border);border-radius:8px;font:inherit"></textarea><button style="align-self:flex-end">Load codes</button><span class="ok-msg" id="codesMsg" role="status" style="align-self:center"></span></form>' +
+        '<h2>Survey responses</h2><p style="margin-bottom:8px"><button type="button" id="csvBtn">Download CSV</button></p>' + table(rows, null, j.labels);
+    }).catch(function (e) { document.getElementById('survey').innerHTML = '<h2>Momentum survey</h2><p class="err">' + esc(e.message) + '</p>'; });
+  }
+  document.addEventListener('submit', function (e) {
+    if (e.target.id !== 'codesForm') return;
+    e.preventDefault();
+    var msg = document.getElementById('codesMsg'); msg.textContent = 'Loading…';
+    fetch('/api/crisper/admin', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ key: S.key, rewardCodes: document.getElementById('codes').value }) })
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || 'Failed'); return j; }); })
+      .then(function (j) { return loadSurvey().then(function () { document.getElementById('codesMsg').textContent = j.added + ' added, ' + j.skipped + ' skipped (repeats or not a code)'; }); })
+      .catch(function (err) { msg.textContent = err.message; });
+  });
+  document.addEventListener('click', function (e) {
+    if (e.target.id !== 'csvBtn') return;
+    fetch(surveyUrl('&format=csv')).then(function (r) { if (!r.ok) throw new Error('Could not download the CSV.'); return r.blob(); }).then(function (b) {
+      var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'momentum-survey.csv'; a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+    }).catch(function (err) { document.getElementById('err').textContent = err.message; });
+  });
   document.getElementById('f').addEventListener('submit', function (e) { e.preventDefault(); load(document.getElementById('k').value); });
   var saved = null; try { saved = sessionStorage.getItem('crisperAdmin'); } catch (e) {}
   if (saved) { document.getElementById('k').value = saved; load(saved); }

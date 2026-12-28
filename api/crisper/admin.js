@@ -3,6 +3,9 @@
 // actually deliver orders, and do they keep using it?
 // POST /api/crisper/admin { key, email, cohort: baseline|full|holdout|null }
 //   puts a user in a pilot cohort (cohort_at = now) or takes them out (null).
+// GET  /api/crisper/admin?key=...&view=survey -> Momentum survey section
+// GET  /api/crisper/admin?key=...&view=survey&format=csv -> the responses as CSV
+// POST /api/crisper/admin { key, rewardCodes: "one per line" } -> loads free-box codes
 
 import { handle, bad } from '../_crisper/http.js';
 import { q, one, logEvent } from '../_crisper/db.js';
@@ -10,6 +13,7 @@ import { runReminders } from './cron.js';
 import { readKlaviyo } from '../_crisper/shop.js';
 import { cleanCohort, periodFor, COHORTS } from '../_crisper/pilot.js';
 import { totals, tossedShare } from '../_crisper/impact.js';
+import { surveyAdmin, surveyCsv, loadCodes } from '../_crisper/survey.js';
 import { TOSS_REASONS } from '../_crisper/rescue.js';
 
 const PERIODS = ['not in a pilot', 'baseline (first 14 days)', 'baseline (features on)', 'full', 'holdout'];
@@ -60,10 +64,20 @@ async function pilotScorecard() {
   });
 }
 
-export default handle(['GET', 'POST'], async (req) => {
+export default handle(['GET', 'POST'], async (req, res) => {
   const want = process.env.CRISPER_ADMIN_KEY;
   const given = req.method === 'POST' ? (req.body.key || req.query.key) : req.query.key;
   if (!want || given !== want) throw bad('Forbidden', 403);
+
+  if (req.method === 'POST' && 'rewardCodes' in req.body) return loadCodes(req.body.rewardCodes);
+  if (req.method === 'GET' && req.query.view === 'survey') {
+    if (req.query.format !== 'csv') return surveyAdmin();
+    const csv = await surveyCsv();
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', 'attachment; filename="momentum-survey.csv"');
+    res.statusCode = 200;
+    return res.end(csv);
+  }
 
   if (req.method === 'POST') {
     const cohort = cleanCohort(req.body.cohort);

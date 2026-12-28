@@ -28,6 +28,9 @@ its client-side routes. The rewrite **must** keep excluding `api/` and
 Without that exclusion a request for `/seasonal` gets the storage guide instead,
 and `/api/markets` returns HTML rather than JSON.
 
+`/feedback` redirects to `/krisper/survey` (see the kit survey section below).
+Vercel runs redirects before rewrites, so the catch-all never sees it.
+
 Note that Vercel serves `/seasonal` without a trailing slash, so every
 same-project reference inside `seasonal/index.html` is root-absolute
 (`/seasonal/produce.json`, not `./produce.json`). Relative paths silently
@@ -253,6 +256,35 @@ Database changes: all additive, run by `ensureSchema` on first request
 `crisper_users.fridge_temp_f real`, `fridge_temp_at timestamptz`, `cohort text`,
 `cohort_at timestamptz`.
 
+### Free kit survey (`/krisper/survey`)
+
+One survey per free Momentum kit, with a thank-you after it is sent. Page:
+`crisper/survey.html`. API: `api/crisper/survey.js`. Rules:
+`api/_crisper/survey.js`.
+
+- **Switch.** Closed unless `CRISPER_SURVEY_OPEN=1`. Previews need the switch
+  too, because they use the production database. It is open by default only on a
+  local dev server. It closes by itself after March 31, 2027 (Denver). Anyone who
+  sent answers in time has one more day to pick a thank-you.
+- **Matching.** The email or phone is looked up in Klaviyo's "Ordered Product"
+  events for the free kit. Answers are saved before the lookup, so an outage
+  loses nothing. Status is `matched`, `unmatched`, `duplicate` (that kit already
+  has a response) or `unchecked` (Klaviyo could not answer; the person can check
+  again from the same page).
+- **One per kit.** `crisper_survey_responses.claim_ref` is unique. It is the
+  Shopify order ID when the event has one, otherwise the Klaviyo event ID.
+- **Cancelled orders** are ignored when the cancel event can be tied to the
+  claim. If the event has no order ID and the person has several kits, it can't be.
+- **Thank-you.** Chosen once: a free swap to mail, or a free 3-month box. The box
+  hands out one code from `crisper_reward_codes`. With no codes left, the option
+  is disabled and says so.
+- **Admin.** `/krisper/admin` lists responses, sachets to mail and code counts,
+  loads codes (paste a list) and downloads a CSV.
+
+Before opening it: make single-use codes in Shopify that take 100% off the first
+Quarterly payment only, load them on the admin page, and try one link through to
+checkout. Never put codes in this repo.
+
 Environment variables:
 
 | Variable | Purpose |
@@ -265,6 +297,7 @@ Environment variables:
 | `CRISPER_ADMIN_KEY` | Unlocks `/crisper/admin` |
 | `KLAVIYO_PRIVATE_KEY` | Optional. Without it, events are logged and skipped |
 | `KLAVIYO_CRISPER_LIST_ID` | Klaviyo list for "Send me tips and offers". New sign-ups who tick it join after they first add food or save a setting. Never backfilled. If unset, nobody joins and an error is logged |
+| `CRISPER_SURVEY_OPEN` | `1` opens the kit survey. Anything else keeps it closed on Production and previews |
 | `CRISPER_PUBLIC_ORIGIN` | Defaults to `https://guide.simplykrisp.com` |
 
 Local dev (embedded Postgres, no accounts needed):

@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Krisp kit survey | SimplyKrisp</title>
+<meta name="robots" content="noindex" />
+<link rel="icon" type="image/png" href="/favicon.png?v=2" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Questrial&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<meta name="theme-color" content="#2e431f" />
+<link rel="apple-touch-icon" sizes="180x180" href="https://guide.simplykrisp.com/icons/sk-home-180.png" />
+<link rel="apple-touch-icon-precomposed" sizes="180x180" href="https://guide.simplykrisp.com/icons/sk-home-180.png" />
+<script>if(window.self!==window.top){document.documentElement.className+=' embedded';}</script>
+<style>
+:root{
+  --bg:hsl(48 36% 97%);--fg:hsl(96 14% 14%);--muted-fg:hsl(96 5% 40%);
+  --card:hsl(48 28% 99%);--card-border:hsl(48 12% 89%);--border:hsl(48 10% 87%);
+  --primary:hsl(96 14% 28%);--primary-fg:hsl(48 36% 97%);--accent:hsl(52 80% 51%);
+  --muted:hsl(48 10% 92%);--input:hsl(48 8% 78%);
+  --warn:hsl(16 70% 50%);--warn-bg:hsl(16 80% 95%);--soon:hsl(38 85% 45%);--soon-bg:hsl(42 90% 93%);
+  --ok:hsl(140 40% 34%);--ok-bg:hsl(140 35% 93%);--check:hsl(0 0% 45%);
+  --radius:.6rem;
+  --shadow-sm:0 2px 4px 0 hsl(40 20% 20% / .06),0 1px 2px -1px hsl(40 20% 20% / .04);
+  --shadow-md:0 10px 30px -6px hsl(40 20% 20% / .22);
+  --sans:"Questrial","DM Sans",system-ui,sans-serif;--body:"DM Sans",system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased;min-height:100vh}
+h1,h2{font-family:var(--sans);letter-spacing:-.01em;font-weight:400}
+a{color:inherit}
+button,input,textarea{font:inherit;color:inherit}
+.wrap{max-width:860px;margin:0 auto;padding:0 18px}
+.hide{display:none!important}
+header{border-bottom:1px solid var(--border);background:var(--bg);position:sticky;top:0;z-index:20}
+html.embedded header{display:none}
+.hdr{display:flex;align-items:center;justify-content:space-between;gap:12px;height:60px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none}
+.brand .mark{width:32px;height:32px;border-radius:50%;background:var(--muted);display:grid;place-items:center}
+.brand .name{font-family:var(--sans);font-size:15px;font-weight:700;line-height:1.1}
+.brand .sub{font-size:9.5px;letter-spacing:.14em;color:var(--muted-fg);text-transform:uppercase}
+nav{display:flex;gap:18px;font-size:14px;align-items:center}
+nav a{text-decoration:none;color:var(--muted-fg)}
+@media(max-width:640px){.mobile-hide{display:none}}
+
+main.wrap{max-width:640px;padding-top:32px;padding-bottom:80px}
+.eyebrow{font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted-fg);margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.eyebrow .dot{width:7px;height:7px;border-radius:50%;background:var(--accent)}
+h1{font-size:clamp(28px,5vw,36px);line-height:1.15;margin-bottom:14px}
+h1:focus,h2:focus{outline:none}
+.card{background:var(--card);border:1px solid var(--card-border);border-radius:var(--radius);box-shadow:var(--shadow-sm);padding:18px}
+.stack>*+*{margin-top:14px}
+.letter p+p{margin-top:8px}
+.letter .sig{font-family:var(--sans);font-size:19px}
+.note{font-size:14px;color:var(--muted-fg)}
+.err{color:hsl(16 75% 38%);font-size:14.5px;font-weight:600}
+form{counter-reset:q;margin-top:18px}
+.q{position:relative;min-width:0;margin-top:16px}
+.q legend{float:left;width:100%;font-weight:700;font-size:17px;line-height:1.35;margin-bottom:12px}
+.q legend~*{clear:both}
+.q.num .lt::before{counter-increment:q;content:counter(q) ". "}
+.req{display:inline-block;font-size:12px;font-weight:600;color:var(--muted-fg);background:var(--muted);border-radius:99px;padding:1px 8px;margin-left:4px;vertical-align:2px;white-space:nowrap}
+.q .err{margin-bottom:10px}
+.opts{display:grid;gap:8px}
+.opt{display:flex;gap:10px;align-items:flex-start;min-height:44px;padding:9px 12px;border:1px solid var(--input);border-radius:var(--radius);background:#fff;cursor:pointer}
+.opt:hover{border-color:var(--primary)}
+.opt input,.check input{width:18px;height:18px;margin-top:3px;accent-color:var(--primary);flex:0 0 auto}
+.opt:has(input:checked){border-color:var(--primary);background:hsl(96 20% 94%)}
+.opt:has(input:focus-visible){outline:2px solid var(--primary);outline-offset:2px}
+.opt:has(input:disabled){background:var(--muted);cursor:default;border-color:var(--border)}
+.q .sub{margin-top:16px}
+.q .sub.first{margin-top:0}
+.f{display:block;font-size:15px;font-weight:600;margin-bottom:6px}
+.inp{width:100%;min-height:44px;padding:9px 12px;border:1px solid var(--input);border-radius:var(--radius);background:#fff;font-size:16px}
+.inp:focus{outline:2px solid var(--primary);outline-offset:1px}
+.nb{display:block;margin-top:4px}
+textarea.inp{min-height:88px;resize:vertical}
+.check{display:flex;gap:10px;align-items:flex-start;cursor:pointer;padding:6px 0}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:10px 18px;border-radius:var(--radius);border:1px solid var(--primary);background:var(--primary);color:var(--primary-fg);font-weight:600;font-size:16px;cursor:pointer;text-decoration:none}
+.btn:hover{filter:brightness(1.08)}
+.btn:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+.btn:disabled{opacity:.55;cursor:default}
+.btn.wide{width:100%}
+.code{font-size:22px;font-weight:700;letter-spacing:.06em;font-family:ui-monospace,Menlo,monospace;overflow-wrap:anywhere}
+.hp{position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden}
+.hpc{position:absolute;top:0;right:0;width:2px;height:2px;margin:0;overflow:hidden}
+.hpc input{display:block;width:2px;height:2px;margin:0;padding:0;opacity:0;cursor:default}
+</style>
+</head>
+<body>
+<script src="/assets/sk-header.js"></script>
+<header>
+  <div class="wrap hdr">
+    <a class="brand" href="/">
+      <span class="mark" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M12 3.2c3.6 3.5 6.2 6.6 6.2 10a6.2 6.2 0 1 1-12.4 0c0-3.4 2.6-6.5 6.2-10z" fill="hsl(96 14% 28%)"/><path d="M12 8.5v8.2" stroke="hsl(48 36% 97%)" stroke-width="1.5" stroke-linecap="round"/></svg>
+      </span>
+      <span><span class="name">SimplyKrisp</span><br><span class="sub">My Krisper</span></span>
+    </a>
+    <nav>
+      <a class="mobile-hide" href="/">Storage Guide</a>
+      <a class="mobile-hide" href="/seasonal">In Season</a>
+      <a class="mobile-hide" href="/lab">Lab Notebook</a>
+      <a href="https://simplykrisp.com/?utm_source=produce-guide&amp;utm_medium=referral&amp;utm_campaign=krisper&amp;utm_content=header" target="_blank" rel="noopener" style="color:var(--fg);font-weight:600">Shop Krisp</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <p class="note" id="vLoading" role="status">Loading…</p>
+
+  <div id="vClosed" class="hide stack">
+    <h1 id="closedMsg"></h1>
+    <p><a href="/krisper">Go to My Krisper</a></p>
+  </div>
+
+  <div id="vForm" class="hide">
+    <div class="eyebrow"><span class="dot"></span> Krisp kit survey</div>
+    <h1>How did your free Krisp kit work out?</h1>
+    <div class="card letter">
+      <p>Simply Krisp's mission is to help you eat all the food you buy. That's hard to do, so please tell us what really happened, including what you threw out and what didn't work. Your answers decide what we fix and what we make next.</p>
+      <p class="sig">Drew</p>
+    </div>
+    <form id="fSurvey" novalidate>
+    <fieldset class="card q num" id="q1" aria-describedby="q1Err">
+      <legend><span class="lt">Where are your two Krisp cases now?</span> <span class="req">Required</span></legend>
+      <p class="err hide" id="q1Err"></p>
+      <div class="opts">
+        <label class="opt"><input type="radio" name="cases" value="both" /> <span>Both in crisper drawers</span></label>
+        <label class="opt"><input type="radio" name="cases" value="one" /> <span>One in a drawer</span></label>
+        <label class="opt"><input type="radio" name="cases" value="elsewhere" /> <span>Somewhere else</span></label>
+        <label class="opt"><input type="radio" name="cases" value="took_out" /> <span>I took them out</span></label>
+        <label class="opt"><input type="radio" name="cases" value="never" /> <span>I never set them up</span></label>
+      </div>
+      <div class="sub hide" id="casesWhyBox"><label class="f" for="casesWhy">What got in the way?</label><textarea class="inp" id="casesWhy" maxlength="2000" rows="3"></textarea></div>
+    </fieldset>
+    <fieldset class="card q num" id="q2" aria-describedby="q2Err">
+      <legend><span class="lt">In the last 2 weeks, how much produce did you throw out?</span> <span class="req">Required</span></legend>
+      <p class="err hide" id="q2Err"></p>
+      <div class="opts">
+        <label class="opt"><input type="radio" name="tossed" value="none" /> <span>None</span></label>
+        <label class="opt"><input type="radio" name="tossed" value="little" /> <span>A little</span></label>
+        <label class="opt"><input type="radio" name="tossed" value="some" /> <span>Some</span></label>
+        <label class="opt"><input type="radio" name="tossed" value="lot" /> <span>A lot</span></label>
+      </div>
+    </fieldset>
+    <fieldset class="card q num" id="q3">
+      <legend><span class="lt">What was most useful about the cases, if anything?</span></legend>
+      <div><textarea class="inp" id="useful" maxlength="2000" rows="3" aria-label="What was most useful about the cases, if anything?"></textarea></div>
+      <div class="sub" id="problemsG" role="group" aria-labelledby="problemsGL"><p class="f" id="problemsGL">And what didn't work well? Pick any.</p>
+      <div class="opts">
+        <label class="opt"><input type="checkbox" name="problems" value="no_difference" /> <span>Didn't notice a difference</span></label>
+        <label class="opt"><input type="checkbox" name="problems" value="smell" /> <span>Smell</span></label>
+        <label class="opt"><input type="checkbox" name="problems" value="mess" /> <span>Mess or damage</span></label>
+        <label class="opt"><input type="checkbox" name="problems" value="setup" /> <span>Setup was unclear</span></label>
+        <label class="opt"><input type="checkbox" name="problems" value="when_to_swap" /> <span>Hard to know when to swap</span></label>
+        <label class="opt"><input type="checkbox" name="problems" value="space" /> <span>Took up space</span></label>
+        <label class="opt"><input type="checkbox" name="problems" value="other" /> <span>Other</span></label>
+        <label class="opt"><input type="checkbox" name="problems" value="nothing" /> <span>Nothing went wrong</span></label>
+      </div>
+      </div>
+      <div class="sub hide" id="problemsOtherBox"><label class="f" for="problemsOther">Other</label><input class="inp" id="problemsOther" type="text" maxlength="200" autocomplete="off" /></div>
+    </fieldset>
+    <fieldset class="card q num" id="q4">
+      <legend><span class="lt">What was the last fruit or vegetable you threw out, and why?</span></legend>
+      <div class="sub first" id="lastTossedItemBox"><label class="f" for="lastTossedItem">Item</label><input class="inp" id="lastTossedItem" type="text" maxlength="200" autocomplete="off" /></div>
+      <div class="sub" id="whyG" role="group" aria-labelledby="whyGL"><p class="f" id="whyGL">Why?</p>
+      <div class="opts">
+        <label class="opt"><input type="radio" name="lastTossedWhy" value="forgot" /> <span>Forgot about it</span></label>
+        <label class="opt"><input type="radio" name="lastTossedWhy" value="spoiled" /> <span>Spoiled sooner than I expected</span></label>
+        <label class="opt"><input type="radio" name="lastTossedWhy" value="too_much" /> <span>Bought too much</span></label>
+        <label class="opt"><input type="radio" name="lastTossedWhy" value="disliked" /> <span>Nobody wanted it</span></label>
+        <label class="opt"><input type="radio" name="lastTossedWhy" value="none" /> <span>Haven't thrown any out</span></label>
+        <label class="opt"><input type="radio" name="lastTossedWhy" value="other" /> <span>Other</span></label>
+      </div>
+      </div>
+    </fieldset>
+    <fieldset class="card q num" id="q5">
+      <legend><span class="lt">Before this kit, what had you bought in the past year to keep produce fresh? Pick any.</span></legend>
+      <div class="opts">
+        <label class="opt"><input type="checkbox" name="bought" value="containers" /> <span>Containers</span></label>
+        <label class="opt"><input type="checkbox" name="bought" value="bags" /> <span>Bags or wraps</span></label>
+        <label class="opt"><input type="checkbox" name="bought" value="liners" /> <span>Drawer liners</span></label>
+        <label class="opt"><input type="checkbox" name="bought" value="sachets" /> <span>Produce-saver sachets or pods</span></label>
+        <label class="opt"><input type="checkbox" name="bought" value="app" /> <span>An app</span></label>
+        <label class="opt"><input type="checkbox" name="bought" value="nothing" /> <span>Nothing</span></label>
+        <label class="opt"><input type="checkbox" name="bought" value="other" /> <span>Other</span></label>
+      </div>
+    </fieldset>
+    <fieldset class="card q num" id="q6">
+      <legend><span class="lt">How often did you use My Krisper in the past 2 weeks?</span></legend>
+      <div class="opts">
+        <label class="opt"><input type="radio" name="appUse" value="several" /> <span>Several times</span></label>
+        <label class="opt"><input type="radio" name="appUse" value="once_twice" /> <span>Once or twice</span></label>
+        <label class="opt"><input type="radio" name="appUse" value="stopped" /> <span>Opened it once and stopped</span></label>
+        <label class="opt"><input type="radio" name="appUse" value="never" /> <span>Never opened it</span></label>
+      </div>
+      <div class="sub hide" id="appBetterBox"><label class="f" for="appBetter">What one thing should it do better?</label><textarea class="inp" id="appBetter" maxlength="2000" rows="3"></textarea></div>
+      <div class="sub hide" id="whyNotG" role="group" aria-labelledby="whyNotGL"><p class="f" id="whyNotGL">What was the main reason?</p>
+      <div class="opts">
+        <label class="opt"><input type="radio" name="appWhyNot" value="unclear" /> <span>Didn't know what it was for</span></label>
+        <label class="opt"><input type="radio" name="appWhyNot" value="slow" /> <span>Adding food took too long</span></label>
+        <label class="opt"><input type="radio" name="appWhyNot" value="no_account" /> <span>Didn't want an account</span></label>
+        <label class="opt"><input type="radio" name="appWhyNot" value="no_need" /> <span>Didn't need it</span></label>
+        <label class="opt"><input type="radio" name="appWhyNot" value="other" /> <span>Other</span></label>
+      </div>
+      </div>
+    </fieldset>
+    <fieldset class="card q num" id="q7">
+      <legend><span class="lt">When these sachets are used up, what will you most likely do?</span></legend>
+      <div class="opts">
+        <label class="opt"><input type="radio" name="next" value="stop" /> <span>Stop using them</span></label>
+        <label class="opt"><input type="radio" name="next" value="monthly" /> <span>Buy refills monthly, $8.99 a month</span></label>
+        <label class="opt"><input type="radio" name="next" value="quarterly" /> <span>Buy refills quarterly, $14.99 every 3 months</span></label>
+        <label class="opt"><input type="radio" name="next" value="yearly" /> <span>Buy refills yearly, $49.99 a year</span></label>
+        <label class="opt"><input type="radio" name="next" value="something_else" /> <span>Buy something else</span></label>
+        <label class="opt"><input type="radio" name="next" value="unsure" /> <span>Not sure</span></label>
+      </div>
+      <div class="sub" id="nextWhyBox"><label class="f" for="nextWhy">What's the main reason?</label><textarea class="inp" id="nextWhy" maxlength="2000" rows="3"></textarea></div>
+    </fieldset>
+    <fieldset class="card q num" id="q8">
+      <legend><span class="lt">What's the most frustrating part of using up the food you buy?</span></legend>
+      <div><textarea class="inp" id="frustrating" maxlength="2000" rows="3" aria-label="What's the most frustrating part of using up the food you buy?"></textarea></div>
+    </fieldset>
+    <fieldset class="card q" id="qc">
+      <legend>Your kit claim</legend>
+      <label class="f" for="contact">Email or phone number you used to claim your kit <span class="req">Required</span></label>
+      <p class="err hide" id="qcErr"></p>
+      <input class="inp" id="contact" type="text" autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="200" required aria-describedby="qcErr contactNote" />
+      <p class="note" id="contactNote" style="margin-top:6px">We use this to match your answers to your kit. <a href="https://simplykrisp.com/policies/privacy-policy" target="_blank" rel="noopener">Privacy</a></p>
+      <div class="sub">
+        <label class="check"><input type="checkbox" id="contactOk" /> <span>Drew can contact me for a 10-minute chat</span></label>
+        <label class="check"><input type="checkbox" id="quoteOk" /> <span>You can quote my answers.</span></label>
+      </div>
+      <div class="hp" aria-hidden="true"><label for="svWebsite">Leave this empty</label><input id="svWebsite" type="text" tabindex="-1" autocomplete="off" /></div>
+      <div class="hpc" aria-hidden="true"><input id="svAgree" type="checkbox" tabindex="-1" autocomplete="off" /></div>
+    </fieldset>
+    <div class="stack" style="margin-top:18px">
+      <p class="err hide" id="formErr" role="alert"></p>
+      <button class="btn wide" type="submit" id="sendBtn">Send my answers</button>
+    </div>
+    </form>
+  </div>
+
+  <div id="vDone" class="hide stack">
+    <h1 id="doneHead" tabindex="-1">Thank you. Your answers are saved.</h1>
+    <div id="dUnmatched" class="hide card stack">
+      <p>We couldn't match that email or phone number to a kit claim. It may have been claimed with a different one.</p>
+      <p>Please email <a href="mailto:info@simplykrisp.com?subject=Krisp%20kit%20survey">info@simplykrisp.com</a> and we'll sort it out with you.</p>
+    </div>
+    <div id="dDuplicate" class="hide card stack">
+      <p>We already have a survey for this kit, and each kit gets one.</p>
+      <p>If that doesn't sound right, email <a href="mailto:info@simplykrisp.com?subject=Krisp%20kit%20survey">info@simplykrisp.com</a>.</p>
+    </div>
+    <div id="dUnchecked" class="hide card stack">
+      <p>We couldn't look up your kit claim just now. You don't need to fill anything in again. Try again in a few minutes, or come back to this page later on this device.</p>
+      <p class="err hide" id="recheckErr" role="alert"></p>
+      <button class="btn" type="button" id="recheckBtn">Check my claim again</button>
+      <p class="note">Still stuck? Email <a href="mailto:info@simplykrisp.com?subject=Krisp%20kit%20survey">info@simplykrisp.com</a>.</p>
+    </div>
+    <form id="fChoice" class="hide" novalidate>
+      <fieldset class="card q" aria-describedby="choiceNote">
+        <legend>To say thanks, pick one:</legend>
+        <div class="opts">
+          <label class="opt"><input type="radio" name="choice" value="swap" /> <span>One free swap: 2 sachets, mailed to you. Nothing to buy.</span></label>
+          <label class="opt"><input type="radio" name="choice" value="box" /> <span>Free 3-month box: 6 sachets free when you start Quarterly refills. After that, $14.99 every 3 months until you cancel. Cancel anytime.<span class="note nb hide" id="noBox">Not available right now.</span></span></label>
+        </div>
+        <p class="note" id="choiceNote" style="margin:12px 0">Once you save, this can't be changed.</p>
+        <p class="err hide" id="choiceErr" role="alert"></p>
+        <button class="btn wide" type="submit" id="choiceBtn">Save my choice</button>
+      </fieldset>
+    </form>
+    <div id="dSwap" class="hide card stack">
+      <h2 id="swapHead" tabindex="-1">Your free swap is saved</h2>
+      <p>We'll mail 2 sachets to the address on your kit claim. Moved since then? Email <a href="mailto:info@simplykrisp.com?subject=Krisp%20kit%20survey">info@simplykrisp.com</a>.</p>
+    </div>
+    <div id="dBox" class="hide card stack">
+      <h2 id="boxHead" tabindex="-1">Your free 3-month box is saved</h2>
+      <p>6 sachets free when you start Quarterly refills. After that, $14.99 every 3 months until you cancel. Cancel anytime.</p>
+      <p>Your code, good for one use:<br><span class="code" id="boxCode"></span></p>
+      <a class="btn wide" id="boxLink" rel="noopener">Go to my cart</a>
+      <p class="note">Before you pay, check that the first box is free and the plan says every 3 months. If not, stop there and email <a href="mailto:info@simplykrisp.com?subject=Krisp%20kit%20survey">info@simplykrisp.com</a>. You can come back to this page on this device to find your code.</p>
+    </div>
+  </div>
+</main>
+<script>
+(function () {
+  var API = '/api/crisper/survey', TOKEN_LS = 'krispKitSurvey', KEY_LS = 'crisperKey';
+  var S = { token: null, signedIn: false, formToken: null, submissionId: null };
+  function el(id) { return document.getElementById(id); }
+  function show(id, on) { el(id).classList.toggle('hide', !on); }
+  function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } }
+  function err(id, msg) { el(id).textContent = msg || ''; show(id, !!msg); }
+  function view(id) { ['vLoading', 'vClosed', 'vForm', 'vDone'].forEach(function (v) { show(v, v === id); }); }
+  function one(name) { var x = document.querySelector('input[name="' + name + '"]:checked'); return x ? x.value : null; }
+  function many(name) { return [].map.call(document.querySelectorAll('input[name="' + name + '"]:checked'), function (x) { return x.value; }); }
+  function text(id) { return el(id).value.trim(); }
+  function uuid() {
+    var b = crypto.getRandomValues(new Uint8Array(16)); b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128;
+    var h = [].map.call(b, function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
+    return [h.slice(0, 8), h.slice(8, 12), h.slice(12, 16), h.slice(16, 20), h.slice(20)].join('-');
+  }
+  function api(body) {
+    var h = {}, key = ls(KEY_LS);
+    if (key) h['X-Crisper-Key'] = key;
+    if (body) h['content-type'] = 'application/json';
+    return fetch(API, { method: body ? 'POST' : 'GET', headers: h, body: body ? JSON.stringify(body) : undefined }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (j) {
+        if (!r.ok) { var e = new Error(j.error || 'Something went wrong. Try again in a moment.'); e.status = r.status; e.retryAfterMs = j.retryAfterMs; throw e; }
+        return j;
+      });
+    }, function () { throw new Error("We couldn't reach the server. Your answers are still on this page. Check your connection and try again."); });
+  }
+  function wait(ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); }
+
+  // ---------- form ----------
+  // Which questions show, from the answers so far. The server applies the same rules.
+  function sync() {
+    var cases = one('cases'), use = one('appUse'), probs = many('problems');
+    show('casesWhyBox', cases === 'took_out' || cases === 'never');
+    show('q3', cases !== 'never'); show('q7', cases !== 'never');
+    show('problemsOtherBox', probs.indexOf('other') >= 0);
+    show('lastTossedItemBox', one('lastTossedWhy') !== 'none');
+    show('appBetterBox', S.signedIn || use === 'several' || use === 'once_twice');
+    show('whyNotG', !S.signedIn && (use === 'stopped' || use === 'never'));
+  }
+  el('fSurvey').addEventListener('change', function (ev) {
+    var t = ev.target;
+    // "Nothing" can't be ticked together with something else.
+    if (t.type === 'checkbox' && t.checked && (t.name === 'problems' || t.name === 'bought')) {
+      [].forEach.call(document.querySelectorAll('input[name="' + t.name + '"]'), function (x) {
+        if (x !== t && (t.value === 'nothing' || x.value === 'nothing')) x.checked = false;
+      });
+    }
+    if (t.name === 'cases') err('q1Err'); if (t.name === 'tossed') err('q2Err'); if (t.id === 'contact') { err('qcErr'); t.removeAttribute('aria-invalid'); }
+    sync();
+  });
+  function openForm(r) {
+    S.formToken = r.formToken; S.submissionId = uuid(); S.signedIn = !!r.account;
+    if (r.account) {
+      el('contact').value = r.account.email;
+      // Account holders skip "how often"; the one follow-up becomes the question.
+      var q6 = el('q6');
+      q6.querySelector('.lt').textContent = 'What one thing should My Krisper do better?';
+      q6.querySelector('.opts').classList.add('hide');
+      el('appBetterBox').querySelector('label').classList.add('hide');
+      el('appBetterBox').classList.add('first');
+      el('appBetter').setAttribute('aria-label', 'What one thing should My Krisper do better?');
+    }
+    sync(); view('vForm');
+  }
+  function send(body, tries) {
+    body.formToken = S.formToken;
+    return api(body).catch(function (e) {
+      if (tries < 1) throw e;
+      if (e.status === 429 && e.retryAfterMs) return wait(Math.min(e.retryAfterMs, 5000)).then(function () { return send(body, tries - 1); });
+      if (e.status === 400 && /out of date/.test(e.message)) return api().then(function (r) {
+        if (!r.formToken) throw new Error(r.message);
+        S.formToken = r.formToken; return wait(3300);
+      }).then(function () { return send(body, tries - 1); });
+      throw e;
+    });
+  }
+  el('fSurvey').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    err('formErr');
+    var bad = null;
+    function need(ok, id, msg, focus) { err(id, ok ? '' : msg); if (!ok && !bad) bad = focus; }
+    need(one('cases'), 'q1Err', 'Pick one.', document.querySelector('input[name="cases"]'));
+    need(one('tossed'), 'q2Err', 'Pick one.', document.querySelector('input[name="tossed"]'));
+    var c = text('contact'), good = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(c) || (c.indexOf('@') < 0 && c.replace(/\D/g, '').length >= 8);
+    need(good, 'qcErr', 'Enter the email or phone number from your kit claim. Include the area code.', el('contact'));
+    if (good) el('contact').removeAttribute('aria-invalid'); else el('contact').setAttribute('aria-invalid', 'true');
+    if (bad) { (bad.closest('fieldset') || bad).scrollIntoView({ block: 'center' }); bad.focus({ preventScroll: true }); return; }
+    var b = el('sendBtn'); b.disabled = true; b.textContent = 'Sending…';
+    send({
+      submissionId: S.submissionId, contact: c, contactOk: el('contactOk').checked, quoteOk: el('quoteOk').checked,
+      website: el('svWebsite').value, agree: el('svAgree').checked,
+      answers: {
+        cases: one('cases'), casesWhy: text('casesWhy'), tossed: one('tossed'), useful: text('useful'),
+        problems: many('problems'), problemsOther: text('problemsOther'), lastTossedItem: text('lastTossedItem'), lastTossedWhy: one('lastTossedWhy'),
+        bought: many('bought'), appUse: one('appUse'), appBetter: text('appBetter'), appWhyNot: one('appWhyNot'),
+        next: one('next'), nextWhy: text('nextWhy'), frustrating: text('frustrating')
+      }
+    }, 2).then(function (r) { done(r, true); })
+      .catch(function (e) { err('formErr', e.message); })
+      .then(function () { b.disabled = false; b.textContent = 'Send my answers'; });
+  });
+
+  // ---------- after sending ----------
+  function done(r, moved) {
+    S.token = r.token;
+    // Only remember a survey that still has something to come back for.
+    if (r.token && (r.status === 'matched' || r.status === 'unchecked')) ls(TOKEN_LS, r.token); else ls(TOKEN_LS, null);
+    show('dUnmatched', r.status === 'unmatched');
+    show('dDuplicate', r.status === 'duplicate');
+    show('dUnchecked', r.status === 'unchecked');
+    show('fChoice', r.status === 'matched' && !r.choice);
+    show('dSwap', r.choice === 'swap');
+    show('dBox', r.choice === 'box');
+    var box = document.querySelector('input[name="choice"][value="box"]');
+    box.disabled = !r.boxAvailable; if (box.disabled) box.checked = false;
+    show('noBox', !r.boxAvailable);
+    if (r.choice === 'box' && r.code) { el('boxCode').textContent = r.code; el('boxLink').href = r.link; }
+    view('vDone');
+    if (moved) { window.scrollTo(0, 0); el(r.choice === 'swap' ? 'swapHead' : r.choice === 'box' ? 'boxHead' : 'doneHead').focus({ preventScroll: true }); }
+  }
+  el('recheckBtn').addEventListener('click', function () {
+    var b = this; b.disabled = true; err('recheckErr');
+    api({ token: S.token, recheck: true }).then(function (r) {
+      if (r.status === 'unchecked') err('recheckErr', "We still can't look it up. Your answers are safe. Please try again later."); else done(r, true);
+    }).catch(function (e) { err('recheckErr', e.message); }).then(function () { b.disabled = false; });
+  });
+  el('fChoice').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var c = one('choice');
+    if (!c) return err('choiceErr', 'Pick one first.');
+    err('choiceErr');
+    var b = el('choiceBtn'); b.disabled = true;
+    api({ token: S.token, choice: c }).then(function (r) { done(r, true); }).catch(function (e) {
+      err('choiceErr', e.message);
+      // Ran out while they were deciding: refresh which options are left.
+      if (e.status === 409) return api({ token: S.token }).then(function (r) { done(r); }).catch(function () {});
+    }).then(function () { b.disabled = false; });
+  });
+
+  // ---------- start ----------
+  function closed(msg) { el('closedMsg').textContent = msg; view('vClosed'); }
+  function start() {
+    api().then(function (r) {
+      if (r.phase === 'open') openForm(r); else closed(r.message);
+    }).catch(function () { closed("We couldn't load the survey. Check your connection and reload the page."); });
+  }
+  var saved = ls(TOKEN_LS);
+  if (saved) api({ token: saved }).then(function (r) { done(r); }).catch(function (e) { if (e.status === 404) ls(TOKEN_LS, null); start(); });
+  else start();
+})();
+</script>
+</body>
+</html>

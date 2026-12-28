@@ -10,6 +10,9 @@ const REVISION = '2024-10-15';
 
 export const DOUBLE_KRISP_ID = '10023847821631';
 export const REFILL_ID = '10042515259711';
+// The Momentum Recycling giveaway kit.
+export const FREE_KIT_ID = '15643529937215';
+export const FREE_KIT_TITLE = 'Free Double Krisp — Momentum Recycling';
 const DEFAULT_MANAGE_URL = 'https://simplykrisp.com/account';
 
 // Klaviyo metric name -> how it moves a subscription.
@@ -22,6 +25,7 @@ const LIFECYCLE = {
   '$hub.subscription.state': 'hub',
 };
 const ORDERED = 'Ordered Product';
+const CANCELLED = 'Cancelled Order'; // only read for giveaway claims
 
 // ---------- pure summary (tested) ----------
 
@@ -130,7 +134,7 @@ async function get(path, key) {
 let metricCache = null;
 async function metricIds(key) {
   if (metricCache) return metricCache;
-  const wanted = new Set([ORDERED, ...Object.keys(LIFECYCLE)]);
+  const wanted = new Set([ORDERED, CANCELLED, ...Object.keys(LIFECYCLE)]);
   const ids = {};
   let url = '/metrics?fields[metric]=name';
   for (let i = 0; url && i < 6; i++) {
@@ -180,7 +184,7 @@ export async function readKlaviyo(email) {
   const pid = prof.data?.[0]?.id;
   if (!pid) return { orders: [], lifecycle: [] };
   const ids = await metricIds(key);
-  const jobs = Object.entries(ids).map(async ([name, id]) => [name, await events(pid, id, key)]);
+  const jobs = Object.entries(ids).filter(([name]) => name !== CANCELLED).map(async ([name, id]) => [name, await events(pid, id, key)]);
   return fromEvents(await Promise.all(jobs));
 }
 
@@ -202,5 +206,91 @@ export async function shopStatus(email, today) {
   } catch (e) {
     console.error('shop status failed', e.status || '', e.message);
     return { available: false };
+  }
+}
+
+// ---------- giveaway claims (survey) ----------
+
+// The Shopify order an event belongs to, or null. Klaviyo's Shopify reference
+// doesn't promise an order id on Ordered Product, so take an explicit one if it
+// is there, else the leading order number of $event_id. A leading number that is
+// also some other property (product, variant, location) is not an order number.
+function orderIdOf(p) {
+  const direct = first(p.OrderId, p.OrderID, p.order_id, p['Order ID']);
+  if (direct) return String(direct).replace(/^gid:\/\/shopify\/Order\//, '').slice(0, 60);
+  const m = /^(\d{12,})(?:\D|$)/.exec(String(p.$event_id || ''));
+  if (!m) return null;
+  const isOther = Object.entries(p).some(([k, v]) => k !== '$event_id' && (typeof v === 'string' || typeof v === 'number') && String(v) === m[1]);
+  return isOther ? null : m[1];
+}
+
+const isFreeKit = (p) => {
+  const id = String(first(p.ProductID, p.product_id, '') || '');
+  return id ? id === FREE_KIT_ID : first(p.Name, p.ProductName, '') === FREE_KIT_TITLE;
+};
+const namesFreeKit = (p) => [].concat(p.ProductID || [], p.Items || []).some((x) => String(x) === FREE_KIT_ID || x === FREE_KIT_TITLE);
+
+/**
+ * ordered / cancelled: [{ id: Klaviyo event id, at, p: event_properties }]
+ * -> [{ ref, at }] one per free-kit order, oldest first, cancelled ones left out.
+ * Without an order id, the first event at that moment stands in for the order:
+ * a two-unit order sends two events with the same time.
+ */
+export function kitClaims({ ordered = [], cancelled = [] }) {
+  const byRef = new Map();
+  const sorted = ordered.filter((e) => isFreeKit(e.p)).sort((a, b) => a.at.localeCompare(b.at) || a.id.localeCompare(b.id));
+  const byTime = new Map();
+  for (const e of sorted) {
+    const order = orderIdOf(e.p);
+    if (!order && !byTime.has(e.at)) byTime.set(e.at, `event:${e.id}`);
+    const ref = order ? `order:${order}` : byTime.get(e.at);
+    if (!byRef.has(ref)) byRef.set(ref, { ref, at: e.at });
+  }
+  let claims = [...byRef.values()];
+  for (const c of cancelled) {
+    const order = orderIdOf(c.p);
+    const only = claims.length === 1 ? claims[0] : null;
+    // No shared order id: only drop a claim when there is no doubt which one.
+    const sameByElimination = only && only.at <= c.at && namesFreeKit(c.p) && (!order || only.ref.startsWith('event:'));
+    claims = claims.filter((x) => x.ref !== `order:${order}` && !(sameByElimination && x === only));
+  }
+  return claims;
+}
+
+async function allEvents(profileId, metricId, key) {
+  const filter = encodeURIComponent(`and(equals(profile_id,"${profileId}"),equals(metric_id,"${metricId}"))`);
+  const out = [];
+  let url = `/events?filter=${filter}&sort=-datetime&page[size]=100&fields[event]=datetime,event_properties`;
+  for (let i = 0; url && i < 3; i++) {
+    const r = await get(url, key);
+    for (const e of r.data || []) out.push({ id: String(e.id), at: e.attributes.datetime, p: e.attributes.event_properties || {} });
+    url = r.links?.next || null;
+  }
+  return out;
+}
+
+// contact: { email } or { phone: '+15555550100' } -> claims, or null when Klaviyo
+// can't answer (no key, down, slow, or missing the order metric). Never throws.
+export async function findKitClaims(contact, { timeoutMs = 6000 } = {}) {
+  const key = process.env.KLAVIYO_PRIVATE_KEY;
+  if (!key) return null;
+  const work = async () => {
+    const [field, value] = contact.email ? ['email', contact.email] : ['phone_number', contact.phone];
+    const filter = encodeURIComponent(`equals(${field},"${value.replace(/["\\]/g, '')}")`);
+    const [prof, ids] = await Promise.all([get(`/profiles?filter=${filter}&fields[profile]=email`, key), metricIds(key)]);
+    if (!ids[ORDERED]) throw new Error('no Ordered Product metric');
+    const pids = (prof.data || []).slice(0, 5).map((x) => x.id);
+    const pull = async (metric) => (ids[metric] ? (await Promise.all(pids.map((id) => allEvents(id, ids[metric], key)))).flat() : []);
+    const [ordered, cancelled] = await Promise.all([pull(ORDERED), pull(CANCELLED)]);
+    return kitClaims({ ordered, cancelled });
+  };
+  let timer;
+  try {
+    return await Promise.race([work(), new Promise((_, no) => { timer = setTimeout(() => no(new Error('timed out')), timeoutMs); })]);
+  } catch (e) {
+    console.error('claim lookup failed', e.status || '', e.message);
+    return null;
+  } finally {
+    clearTimeout(timer);
   }
 }

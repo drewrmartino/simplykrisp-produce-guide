@@ -124,6 +124,34 @@ const SCHEMA = [
     last_seen_at timestamptz NOT NULL DEFAULT now()
   )`,
   `CREATE INDEX IF NOT EXISTS crisper_devices_user ON crisper_devices(user_id)`,
+  // Momentum giveaway survey. claim_ref is the matched kit order. It is UNIQUE,
+  // and the thank-you lives on the same row, so one claim can only ever have one
+  // matched response and one thank-you. status: unchecked | matched | unmatched
+  // | duplicate. submission_id makes a retried submit safe.
+  `CREATE TABLE IF NOT EXISTS crisper_survey_responses (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    submission_id uuid NOT NULL UNIQUE,
+    user_id uuid REFERENCES crisper_users(id) ON DELETE SET NULL,
+    contact text,
+    status text NOT NULL DEFAULT 'unchecked',
+    claim_ref text UNIQUE,
+    claim_at timestamptz,
+    answers jsonb NOT NULL,
+    contact_ok boolean NOT NULL DEFAULT false,
+    quote_ok boolean NOT NULL DEFAULT false,
+    thank_you text,
+    chosen_at timestamptz,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    CHECK (thank_you IS NULL OR (thank_you IN ('swap','box') AND claim_ref IS NOT NULL))
+  )`,
+  // Single-use Shopify discount codes for the free 3-month box, pasted in on the
+  // admin page. UNIQUE response_id = one code per response.
+  `CREATE TABLE IF NOT EXISTS crisper_reward_codes (
+    code text PRIMARY KEY,
+    added_at timestamptz NOT NULL DEFAULT now(),
+    response_id uuid UNIQUE REFERENCES crisper_survey_responses(id),
+    assigned_at timestamptz
+  )`,
 ];
 
 async function migrate(fn) {

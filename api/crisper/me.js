@@ -12,6 +12,7 @@ import { requireUser, buildState, refreshShop } from '../_crisper/core.js';
 import { q, one, logEvent } from '../_crisper/db.js';
 import { trackEvent } from '../_crisper/klaviyo.js';
 import { joinTips } from '../_crisper/tips.js';
+import { forgetSurvey } from '../_crisper/survey.js';
 import { TEMP } from '../_crisper/rescue.js';
 
 const FEEDBACK_TO = process.env.CRISPER_FEEDBACK_EMAIL || 'drewrmartino@gmail.com';
@@ -28,6 +29,7 @@ export default handle(['GET', 'POST'], async (req) => {
 
   const b = req.body;
   if (b.deleteAccount === true) {
+    await forgetSurvey(user);
     await q('DELETE FROM crisper_users WHERE id = $1', [user.id]);
     await logEvent(null, 'account_deleted');
     return { deleted: true };
