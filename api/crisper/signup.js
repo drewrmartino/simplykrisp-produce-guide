@@ -10,6 +10,7 @@
 import { handle, bad } from '../_crisper/http.js';
 import { createUser, cleanEmail, buildState, dashboardUrl, inboxAddress } from '../_crisper/core.js';
 import { one, logEvent } from '../_crisper/db.js';
+import { todayIn } from '../_crisper/shelf.js';
 import { trackEvent, klaviyoEnabled } from '../_crisper/klaviyo.js';
 import {
   issueToken, checkToken, trapFilled, clientIp, hashOf,
@@ -68,7 +69,10 @@ export default handle(['GET', 'POST'], async (req) => {
   }
 
   const firstName = String(b.firstName || '').trim().slice(0, 60) || null;
-  const krispChangedOn = /^\d{4}-\d{2}-\d{2}$/.test(b.krispChangedOn || '') ? b.krispChangedOn : null;
+  const source = String(b.source || '').slice(0, 80) || null;
+  let krispChangedOn = /^\d{4}-\d{2}-\d{2}$/.test(b.krispChangedOn || '') ? b.krispChangedOn : null;
+  // Momentum's QR card is inside the kit: scanning it means the kit is here today.
+  if (!krispChangedOn && b.hasKrisp && source === 'momentum') krispChangedOn = todayIn(b.tz);
   const result = await createUser({
     email,
     firstName,
@@ -77,7 +81,7 @@ export default handle(['GET', 'POST'], async (req) => {
     krispChangedOn,
     marketingConsent: !!b.marketingConsent,
     tipsPending: !!b.marketingConsent, // joins the list on first use, see _crisper/tips.js
-    source: String(b.source || '').slice(0, 80) || null,
+    source,
   });
 
   if (result.existing) {

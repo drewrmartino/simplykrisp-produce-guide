@@ -132,11 +132,18 @@ export async function refreshShop(user, { force = false } = {}) {
   const status = { ...fresh, autoSet: !!prev.autoSet };
   const sets = ['shop_status = $2::jsonb', 'shop_checked_at = now()'];
   const vals = [user.id, null];
-  if (fresh.doubleKrisp.owned && !user.has_krisp && !prev.autoSet) {
+  const dk = fresh.doubleKrisp;
+  if (dk.kitOnly) {
+    // A giveaway kit: only the person knows when it arrived, so ask them (the
+    // Krisp card does). Accounts that got the claim date before this shipped
+    // have it cleared once.
+    status.kitDateCleared = true;
+    if (!prev.kitDateCleared && prev.autoSet && user.krisp_changed_on && toISODate(user.krisp_changed_on) === dk.kitClaimedOn) sets.push('krisp_changed_on = NULL');
+  } else if (dk.owned && !user.has_krisp && !prev.autoSet) {
     status.autoSet = true;
     sets.push('has_krisp = true');
     if (!user.krisp_changed_on) {
-      const lastShip = [fresh.refills.lastOrderedOn, fresh.doubleKrisp.lastOrderedOn].filter(Boolean).sort().pop();
+      const lastShip = [fresh.refills.lastOrderedOn, dk.lastBoughtOn].filter(Boolean).sort().pop();
       if (lastShip && daysBetween(lastShip, today) <= 35) { vals.push(lastShip); sets.push(`krisp_changed_on = $${vals.length}`); }
     }
     await logEvent(user.id, 'krisp_from_orders', { sub: fresh.subscription.status });
@@ -154,6 +161,7 @@ function shopView(user, krisp) {
     checked: true,
     checkedAt: user.shop_checked_at,
     ownsDoubleKrisp: !!s.doubleKrisp?.owned,
+    kitOnly: !!s.doubleKrisp?.kitOnly,
     firstOrderedOn: s.doubleKrisp?.firstOrderedOn || null,
     subscription: { status: sub.status || 'none', nextOn: sub.nextOn || null, manageUrl: sub.manageUrl || null, every: sub.every || null },
     lastRefillOn: shipped,

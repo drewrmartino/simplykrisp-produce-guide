@@ -608,7 +608,7 @@ details.sd{display:block}
           <div class="hp" aria-hidden="true"><label for="suWebsite">Leave this empty</label><input id="suWebsite" type="text" tabindex="-1" autocomplete="off" /></div>
           <div class="hpc" aria-hidden="true"><input id="suAgree" type="checkbox" tabindex="-1" autocomplete="off" /></div>
           <label class="check"><input type="checkbox" id="suKrisp" /> <span>I have a Krisp in my fridge</span></label>
-          <div id="suKrispDate" class="hide"><label class="f" for="suKrispOn">Last changed (optional)</label><input class="inp" id="suKrispOn" type="date" /></div>
+          <div id="suKrispDate" class="hide"><label class="f" for="suKrispOn" id="suKrispLbl">When did you put in the current sachet?</label><input class="inp" id="suKrispOn" type="date" /></div>
           <label class="check"><input type="checkbox" id="suConsent" /> <span>Send me tips and offers <span class="muted">(optional)</span></span></label>
           <div class="err hide" id="suErr" role="alert"></div>
           <button class="btn wide" type="submit" id="suBtn">Start my Krisper</button>
@@ -1166,6 +1166,11 @@ details.sd{display:block}
   }
   el('suKrisp').addEventListener('change', function () { show('suKrispDate', this.checked); });
   el('suKrispOn').max = todayLocal();
+  // The Momentum card is packed in the kit, so whoever scans it has a Krisp.
+  if (new URL(location.href).searchParams.get('utm_source') === 'momentum') {
+    el('suKrisp').checked = true; show('suKrispDate', true);
+    el('suKrispOn').value = todayLocal(); el('suKrispLbl').textContent = 'When did your kit go in the fridge?';
+  }
   el('fSignup').addEventListener('submit', function (ev) {
     ev.preventDefault();
     var email = el('suEmail').value.trim();
@@ -1688,7 +1693,15 @@ details.sd{display:block}
     var sens = st.items.filter(function (i) { return i.krispTier && inDrawer(i); }).sort(byTier);
     var nameList = function (list) { return list.slice(0, 4).map(function (i) { return esc(i.name); }).join(', ') + (list.length > 4 ? ' +' + (list.length - 4) + ' more' : ''); };
 
+    var dateRow = '<div class="row" style="margin-top:10px"><input class="inp" type="date" id="kDate" aria-label="Date the sachet went in" style="width:auto" max="' + st.today + '" value="' + st.today + '"><button class="btn sm" type="button" id="kDateSave">Save date</button></div>';
+    var wireDate = function () { el('kDateSave').addEventListener('click', function () { if (el('kDate').value) saveSettings({ hasKrisp: true, krispChangedOn: el('kDate').value }, 'Sachet date saved'); }); };
+
     if (!k.owned) {
+      if (shop.checked && shop.kitOnly) {
+        box.innerHTML = '<div class="kc none"><div style="flex:1"><h2>Your free Double Krisp</h2><p class="kl">When did you put it in your drawers? We\'ll remind you when it\'s time for a fresh sachet.</p>' + dateRow + '</div></div>';
+        wireDate();
+        return;
+      }
       if (shop.checked && shop.ownsDoubleKrisp) {
         box.innerHTML = '<div class="kc none"><div style="flex:1"><h2>Double Krisp <span class="kst off">Off</span></h2><p class="kl">Your Simply Krisp orders include a Double Krisp, but Krisp tracking is off.</p><div class="row" style="margin-top:10px"><button class="btn ghost sm" type="button" id="kOn">Turn it on</button></div></div></div>';
         el('kOn').addEventListener('click', function () { saveSettings({ hasKrisp: true }, 'Krisp on'); });
@@ -1735,9 +1748,10 @@ details.sd{display:block}
       (subLine ? '<p class="kl">' + subLine + '</p>' : '') +
       '<p class="kl">' + sachet + '</p>' +
       '<p class="kw">' + working + '</p>' + waiting +
-      '<div class="row" style="margin-top:10px"><button class="btn ghost sm" type="button" id="kSwap">I put in a fresh one today</button>' +
+      (due == null ? dateRow + '<div class="row">' : '<div class="row" style="margin-top:10px"><button class="btn ghost sm" type="button" id="kSwap">I put in a fresh one today</button>') +
       (needRefill ? '<a class="btn sm" target="_blank" rel="noopener" href="' + DK_URL + 'krisp-due">Get refills</a>' : '') + '</div></div></div>';
-    el('kSwap').addEventListener('click', function () { saveSettings({ krispChangedOn: S.st.today }, 'Sachet date updated'); });
+    if (due == null) wireDate();
+    else el('kSwap').addEventListener('click', function () { saveSettings({ krispChangedOn: S.st.today }, 'Sachet date updated'); });
     if (el('kNew')) el('kNew').addEventListener('click', function () { saveSettings({ krispChangedOn: S.st.today }, 'Sachet date updated'); });
   }
 
