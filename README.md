@@ -264,7 +264,7 @@ Environment variables:
 | `CRON_SECRET` | Vercel sends it to the cron endpoint |
 | `CRISPER_ADMIN_KEY` | Unlocks `/crisper/admin` |
 | `KLAVIYO_PRIVATE_KEY` | Optional. Without it, events are logged and skipped |
-| `KLAVIYO_CRISPER_LIST_ID` | Optional. Marketing-consent list |
+| `KLAVIYO_CRISPER_LIST_ID` | Klaviyo list for "Send me tips and offers". New sign-ups who tick it join after they first add food or save a setting. Never backfilled. If unset, nobody joins and an error is logged |
 | `CRISPER_PUBLIC_ORIGIN` | Defaults to `https://guide.simplykrisp.com` |
 
 Local dev (embedded Postgres, no accounts needed):

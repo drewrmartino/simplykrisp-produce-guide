@@ -11,6 +11,7 @@ import { handle, bad } from '../_crisper/http.js';
 import { requireUser, buildState, refreshShop } from '../_crisper/core.js';
 import { q, one, logEvent } from '../_crisper/db.js';
 import { trackEvent } from '../_crisper/klaviyo.js';
+import { joinTips } from '../_crisper/tips.js';
 import { TEMP } from '../_crisper/rescue.js';
 
 const FEEDBACK_TO = process.env.CRISPER_FEEDBACK_EMAIL || 'drewrmartino@gmail.com';
@@ -89,6 +90,7 @@ export default handle(['GET', 'POST'], async (req) => {
     vals.push(user.id);
     user = await one(`UPDATE crisper_users SET ${sets.join(', ')} WHERE id = $${vals.length} RETURNING *`, vals);
     await logEvent(user.id, 'settings', Object.keys(s));
+    await joinTips(user);
   }
   return buildState(user, { touch: false });
 });

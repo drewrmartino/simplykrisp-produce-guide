@@ -1,5 +1,6 @@
 // Accounts, item state and receipt ingestion — shared by every endpoint.
 
+import { joinTips } from './tips.js';
 import { createHmac, createHash, randomBytes } from 'node:crypto';
 import { q, one, logEvent } from './db.js';
 import { BY_NAME, itemView, sortViews, todayIn, toISODate, addDays, daysBetween, krispStatus } from './shelf.js';
@@ -60,7 +61,7 @@ export function cleanEmail(e) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s) && s.length <= 200 ? s : null;
 }
 
-export async function createUser({ email, firstName, tz, hasKrisp, krispChangedOn, marketingConsent, source }) {
+export async function createUser({ email, firstName, tz, hasKrisp, krispChangedOn, marketingConsent, source, tipsPending = false }) {
   const existing = await one('SELECT id FROM crisper_users WHERE email = $1', [email]);
   if (existing) return { existing: true, user: existing };
   // id first so the key can be derived from it
@@ -71,9 +72,9 @@ export async function createUser({ email, firstName, tz, hasKrisp, krispChangedO
   for (let attempt = 0; attempt < 3 && !user; attempt++) {
     try {
       user = await one(
-        `INSERT INTO crisper_users (id, email, first_name, key_hash, inbox_slug, tz, has_krisp, krisp_changed_on, marketing_consent, source)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING *`,
-        [id, email, firstName || null, hashKey(key), newSlug(), validTz(tz), !!hasKrisp, krispChangedOn || null, !!marketingConsent, source || null],
+        `INSERT INTO crisper_users (id, email, first_name, key_hash, inbox_slug, tz, has_krisp, krisp_changed_on, marketing_consent, source, tips_pending)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING *`,
+        [id, email, firstName || null, hashKey(key), newSlug(), validTz(tz), !!hasKrisp, krispChangedOn || null, !!marketingConsent, source || null, !!tipsPending],
       );
     } catch (e) {
       if (/inbox_slug/.test(e.message)) continue; // astronomically unlikely slug clash
@@ -503,6 +504,7 @@ export async function applyOrder(user, parsed, channel) {
     });
   }
   await logEvent(user.id, 'receipt_applied', { channel, retailer: parsed.retailer, kind, items: items.length, superseded: !!superseded });
+  if (items.length) await joinTips(user);
 
   if (channel === 'email') {
     trackEvent({

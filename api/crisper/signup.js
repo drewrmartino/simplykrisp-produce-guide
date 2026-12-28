@@ -10,7 +10,7 @@
 import { handle, bad } from '../_crisper/http.js';
 import { createUser, cleanEmail, buildState, dashboardUrl, inboxAddress } from '../_crisper/core.js';
 import { one, logEvent } from '../_crisper/db.js';
-import { trackEvent, subscribeToList, klaviyoEnabled } from '../_crisper/klaviyo.js';
+import { trackEvent, klaviyoEnabled } from '../_crisper/klaviyo.js';
 import {
   issueToken, checkToken, trapFilled, clientIp, hashOf,
   signupsFromIp, noteSignup, noteBlocked, mayEmailLink, SIGNUPS_PER_IP_HOUR,
@@ -76,6 +76,7 @@ export default handle(['GET', 'POST'], async (req) => {
     hasKrisp: !!b.hasKrisp,
     krispChangedOn,
     marketingConsent: !!b.marketingConsent,
+    tipsPending: !!b.marketingConsent, // joins the list on first use, see _crisper/tips.js
     source: String(b.source || '').slice(0, 80) || null,
   });
 
@@ -98,7 +99,6 @@ export default handle(['GET', 'POST'], async (req) => {
       has_krisp: !!b.hasKrisp,
     },
   });
-  if (b.marketingConsent) await subscribeToList(email);
 
   return { key, dashboardUrl: dashboardUrl(user.id), state: await buildState(user) };
 });
