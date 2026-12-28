@@ -103,6 +103,9 @@ const SCHEMA = [
   // Pilot mode: NULL (not in a pilot, everything on) | baseline | full | holdout.
   `ALTER TABLE crisper_users ADD COLUMN IF NOT EXISTS cohort text`,
   `ALTER TABLE crisper_users ADD COLUMN IF NOT EXISTS cohort_at timestamptz`,
+  // Ticked "Send me tips and offers" and not on the Klaviyo list yet. Only the
+  // sign-up form sets it, so accounts from before this column can never be added.
+  `ALTER TABLE crisper_users ADD COLUMN IF NOT EXISTS tips_pending boolean NOT NULL DEFAULT false`,
   `CREATE TABLE IF NOT EXISTS crisper_events (
     id bigserial PRIMARY KEY,
     user_id uuid REFERENCES crisper_users(id) ON DELETE CASCADE,

@@ -15,6 +15,7 @@
 import { handle, bad } from '../_crisper/http.js';
 import { requireUser, buildState, addItem, itemAction } from '../_crisper/core.js';
 import { logEvent, q } from '../_crisper/db.js';
+import { joinTips } from '../_crisper/tips.js';
 
 const SHOP_DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun', 'off'];
 
@@ -26,6 +27,7 @@ export default handle(['POST'], async (req) => {
     const source = b.source === 'repeat' ? 'repeat' : 'manual';
     for (const it of b.add) await addItem(user, { produce: it.produce, qty: it.qty, date: it.date, source });
     await logEvent(user.id, source === 'repeat' ? 'repeat_add' : 'manual_add', { count: b.add.length });
+    await joinTips(user);
   } else if (b.check) {
     await q('UPDATE crisper_users SET last_check_at = now() WHERE id = $1', [user.id]);
     user.last_check_at = new Date().toISOString();

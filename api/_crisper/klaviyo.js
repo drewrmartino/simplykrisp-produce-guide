@@ -71,10 +71,13 @@ export function trackEvent({ email, firstName, metric, properties = {}, uniqueId
   });
 }
 
-// Only called when the tester ticks the marketing box at signup.
+// Marketing consent. Only called from tips.js.
 export function subscribeToList(email) {
   const listId = process.env.KLAVIYO_CRISPER_LIST_ID;
-  if (!listId) return Promise.resolve({ skipped: true });
+  if (!listId) {
+    console.error('tips opt-in not saved: KLAVIYO_CRISPER_LIST_ID is not set');
+    return Promise.resolve({ skipped: true });
+  }
   return call('/profile-subscription-bulk-create-jobs', {
     data: {
       type: 'profile-subscription-bulk-create-job',
